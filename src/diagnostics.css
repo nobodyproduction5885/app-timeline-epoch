@@ -1,0 +1,6 @@
+.epoch-diagnostics { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.epoch-diagnostics > div { display: grid; grid-template-columns: 16px 1fr; gap: 6px; align-items: start; padding: 7px; border-radius: 7px; font-size: 11px; background: rgba(255,255,255,.035); }
+.epoch-diagnostics svg { width: 14px; height: 14px; margin-top: 1px; }
+.epoch-diagnostics [data-severity="warning"] { border: 1px solid rgba(233,183,91,.25); }
+.epoch-diagnostics [data-severity="error"] { border: 1px solid rgba(224,106,117,.3); }
+.epoch-diagnostics [data-severity="info"] { border: 1px solid rgba(143,168,255,.2); }

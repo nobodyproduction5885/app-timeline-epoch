@@ -1,0 +1,16 @@
+{
+  "name": "@nobodyworld/tsconfig",
+  "version": "0.1.0",
+  "description": "Strict TypeScript configuration presets for Nobodyworld packages and applications.",
+  "type": "module",
+  "exports": {
+    "./base.json": "./base.json",
+    "./library.json": "./library.json",
+    "./react-library.json": "./react-library.json",
+    "./vite-react.json": "./vite-react.json",
+    "./node.json": "./node.json",
+    "./tauri-react.json": "./tauri-react.json"
+  },
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE"
+}

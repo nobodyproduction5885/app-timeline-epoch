@@ -1,0 +1,13 @@
+.epoch-compare-controls { display: grid; grid-template-columns: minmax(180px,1fr) minmax(180px,1fr) auto; gap: 8px; align-items: end; padding-top: 8px; border-top: 1px solid var(--epoch-border); }
+.epoch-compare { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 28px; background: rgba(4,6,10,.76); backdrop-filter: blur(12px); }
+.epoch-compare > .nw-panel { width: min(1180px, 100%); max-height: calc(100vh - 56px); overflow: auto; background: #111620; box-shadow: 0 28px 90px rgba(0,0,0,.55); }
+.epoch-compare-summary { display: grid; grid-template-columns: repeat(5,minmax(110px,1fr)); gap: 8px; }
+.epoch-compare-summary > div { display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 1px solid var(--epoch-border); border-radius: 10px; background: rgba(255,255,255,.03); }
+.epoch-compare-summary strong { font-size: 22px; }
+.epoch-compare-summary span { color: var(--epoch-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.epoch-compare-columns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.epoch-compare-columns > .nw-panel { background: rgba(255,255,255,.02); }
+.epoch-compare-list { max-height: 340px; overflow: auto; display: flex; flex-direction: column; gap: 5px; }
+.epoch-compare-list > div { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 8px; background: rgba(255,255,255,.035); }
+.epoch-compare-list span { color: var(--epoch-muted); font-size: 11px; }
+@media (max-width: 900px) { .epoch-compare-controls { grid-template-columns: 1fr; } .epoch-compare-summary { grid-template-columns: repeat(2,1fr); } .epoch-compare-columns { grid-template-columns: 1fr; } }

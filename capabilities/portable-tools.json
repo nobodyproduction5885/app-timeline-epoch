@@ -1,0 +1,198 @@
+{
+  "schema": "nobodyworld.epoch.portable-tools",
+  "version": 1,
+  "runtime": "node>=24",
+  "requiresPrivatePackageToken": false,
+  "authority": "portable-files-only",
+  "tools": [
+    {
+      "id": "epoch.portable.cli",
+      "command": "node tools/nw-epoch.mjs",
+      "effect": "dispatch-existing-portable-tools",
+      "inputs": [
+        "explicit-portable-file-paths"
+      ],
+      "outputs": [
+        "reports",
+        "new-portable-files"
+      ],
+      "sqliteAuthority": false,
+      "globalInstallation": false
+    },
+    {
+      "id": "epoch.portable.inspect",
+      "command": "node tools/epoch-dataset-inspector.mjs",
+      "effect": "read",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "human-report",
+        "json-report"
+      ]
+    },
+    {
+      "id": "epoch.portable.add-event",
+      "command": "node tools/epoch-add-event.mjs",
+      "effect": "file-output",
+      "inputs": [
+        "nobodyworld.epoch@1",
+        "explicit-user-authored-event"
+      ],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "writesInPlace": false,
+      "createsClaims": false,
+      "sqliteAuthority": false
+    },
+    {
+      "id": "epoch.portable.from-events",
+      "command": "node tools/epoch-from-events.mjs",
+      "effect": "file-output",
+      "inputs": [
+        "simple-events-json"
+      ],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "createsClaims": false,
+      "sqliteAuthority": false
+    },
+    {
+      "id": "epoch.portable.quality-report",
+      "command": "node tools/epoch-quality-report.mjs",
+      "effect": "read",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "human-report",
+        "json-report"
+      ],
+      "truthScore": false
+    },
+    {
+      "id": "epoch.portable.namespace",
+      "command": "node tools/epoch-namespace.mjs",
+      "effect": "file-output",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "semanticIdentityMerge": false
+    },
+    {
+      "id": "epoch.portable.compose",
+      "command": "node tools/epoch-compose.mjs",
+      "effect": "file-output",
+      "inputs": [
+        "nobodyworld.epoch@1",
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "semanticIdentityMerge": false,
+      "createsRecursiveParentTimeline": true
+    },
+    {
+      "id": "epoch.portable.extract-timeline",
+      "command": "node tools/epoch-extract-timeline.mjs",
+      "effect": "file-output",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "resolvesRecursiveTimelines": true,
+      "resolvesQueryTags": true
+    },
+    {
+      "id": "epoch.portable.build-timeline",
+      "command": "node tools/epoch-build-timeline.mjs",
+      "effect": "file-output",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "supports": [
+        "static-node-filters",
+        "queryTags",
+        "nested-timelines"
+      ]
+    },
+    {
+      "id": "epoch.portable.query",
+      "command": "node tools/epoch-query.mjs",
+      "effect": "read",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "trail",
+        "path"
+      ],
+      "pathStrategies": [
+        "shortest",
+        "strongest"
+      ]
+    },
+    {
+      "id": "epoch.portable.timeline-atlas",
+      "command": "node tools/epoch-timeline-atlas.mjs",
+      "effect": "read",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "timeline-network-json"
+      ],
+      "derivedOnly": true
+    },
+    {
+      "id": "epoch.portable.import-preview",
+      "command": "node tools/epoch-import-preview.mjs",
+      "effect": "read",
+      "inputs": [
+        "baseline:nobodyworld.epoch@1",
+        "incoming:nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "identity-match-report",
+        "candidate-report",
+        "conflict-report"
+      ],
+      "writesWorkspace": false
+    },
+    {
+      "id": "epoch.portable.generate-fixture",
+      "command": "node tools/epoch-generate-fixture.mjs",
+      "effect": "file-output",
+      "inputs": [],
+      "outputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "syntheticOnly": true
+    },
+    {
+      "id": "epoch.portable.discovery-index-prototype",
+      "command": "node tools/epoch-discovery-index.mjs",
+      "effect": "read",
+      "inputs": [
+        "nobodyworld.epoch@1"
+      ],
+      "outputs": [
+        "candidate-generation-report"
+      ],
+      "sqliteAuthority": false,
+      "createsClaims": false,
+      "productionRuntime": false
+    }
+  ]
+}

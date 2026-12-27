@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nobodyworld.com/schemas/epoch-v1.schema.json",
+  "title": "EPOCH Portable Dataset v1",
+  "description": "Syntactic schema for a Nobodyworld EPOCH temporal knowledge graph dataset. Cross-record referential integrity, identity reconciliation, and timeline-cycle validation remain EPOCH application responsibilities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "title", "description", "exportedAt", "nodes", "claims", "timelines"],
+  "properties": {
+    "schema": { "const": "nobodyworld.epoch" },
+    "version": { "const": 1 },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "exportedAt": { "$ref": "#/$defs/dateTime" },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } },
+    "timelines": { "type": "array", "items": { "$ref": "#/$defs/timeline" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "dateTime": { "type": "string", "format": "date-time" },
+    "nullableDateTime": { "oneOf": [{ "$ref": "#/$defs/dateTime" }, { "type": "null" }] },
+    "nullableDate": { "oneOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
+    "nullableYear": { "oneOf": [{ "type": "integer", "minimum": -1000000, "maximum": 1000000 }, { "type": "null" }] },
+    "metadata": { "type": "object", "additionalProperties": true },
+    "nodeKind": {
+      "enum": ["event", "idea", "invention", "person", "place", "organization", "artifact", "publication", "technology", "movement", "milestone", "dataset", "other"]
+    },
+    "temporalPrecision": { "enum": ["exact", "day", "month", "year", "decade", "century", "range", "unknown"] },
+    "relation": {
+      "enum": ["precedes", "contemporaneous_with", "influenced", "enabled", "contributed_to", "derived_from", "adopted", "transmitted_to", "correlates_with", "caused", "resulted_in", "supports", "contradicts", "disputes", "independently_developed", "part_of", "responds_to", "references", "associated_with"]
+    },
+    "claimStatus": { "enum": ["established", "supported", "hypothesis", "disputed", "rejected"] },
+    "provenance": { "enum": ["user_asserted", "source_asserted", "imported", "algorithm_inferred", "ai_suggested"] },
+    "evidenceKind": { "enum": ["citation", "document", "dataset", "artifact", "testimony", "observation", "analysis", "link"] },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title", "description", "yearStart", "yearEnd", "dateStart", "dateEnd", "temporalPrecision", "temporalCertainty", "aliases", "tags", "metadata", "createdAt", "updatedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "$ref": "#/$defs/nodeKind" },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "yearStart": { "$ref": "#/$defs/nullableYear" },
+        "yearEnd": { "$ref": "#/$defs/nullableYear" },
+        "dateStart": { "$ref": "#/$defs/nullableDate" },
+        "dateEnd": { "$ref": "#/$defs/nullableDate" },
+        "temporalPrecision": { "$ref": "#/$defs/temporalPrecision" },
+        "temporalCertainty": { "$ref": "#/$defs/confidence" },
+        "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "tags": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "metadata": { "$ref": "#/$defs/metadata" },
+        "createdAt": { "$ref": "#/$defs/dateTime" },
+        "updatedAt": { "$ref": "#/$defs/dateTime" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "claimId", "kind", "label", "url", "citation", "quote", "sourceDate", "confidence", "metadata"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "claimId": { "$ref": "#/$defs/id" },
+        "kind": { "$ref": "#/$defs/evidenceKind" },
+        "label": { "type": "string", "minLength": 1 },
+        "url": { "oneOf": [{ "type": "string", "format": "uri" }, { "type": "null" }] },
+        "citation": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "quote": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "sourceDate": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "metadata": { "$ref": "#/$defs/metadata" }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subjectId", "relation", "objectId", "status", "provenance", "confidence", "summary", "evidence", "metadata", "createdAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "subjectId": { "$ref": "#/$defs/id" },
+        "relation": { "$ref": "#/$defs/relation" },
+        "objectId": { "$ref": "#/$defs/id" },
+        "status": { "$ref": "#/$defs/claimStatus" },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "summary": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "metadata": { "$ref": "#/$defs/metadata" },
+        "createdAt": { "$ref": "#/$defs/dateTime" }
+      }
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "nodeIds", "timelineIds", "queryTags", "featured", "createdAt", "updatedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "nodeIds": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "timelineIds": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "queryTags": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "featured": { "type": "boolean" },
+        "createdAt": { "$ref": "#/$defs/dateTime" },
+        "updatedAt": { "$ref": "#/$defs/dateTime" }
+      }
+    }
+  }
+}

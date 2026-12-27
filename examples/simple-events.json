@@ -1,0 +1,9 @@
+{
+  "title": "My project milestones",
+  "description": "A simple personal timeline; edit these sample entries or replace them with your own.",
+  "events": [
+    { "title": "The idea", "year": 2024, "description": "Began planning the project.", "tags": ["planning"] },
+    { "title": "First prototype", "year": 2025, "description": "Built an early working version.", "tags": ["prototype"] },
+    { "title": "Launch", "year": 2026, "description": "Shared the first release." }
+  ]
+}

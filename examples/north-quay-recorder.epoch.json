@@ -1,0 +1,387 @@
+{
+  "schema": "nobodyworld.epoch",
+  "version": 1,
+  "title": "North Quay tide recorder",
+  "description": "Fictional workshop and museum records. Which parts have contemporary support for their role in the 1924 recorder?",
+  "exportedAt": "2026-11-29T00:00:00Z",
+  "nodes": [
+    {
+      "id": "gauge-board",
+      "kind": "event",
+      "title": "Painted staff at North Quay",
+      "description": "The observer copied tide heights by hand at the harbor steps.",
+      "yearStart": 1911,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "harbor",
+        "observer"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-drum",
+      "kind": "event",
+      "title": "Float recorder drum",
+      "description": "A clockwork drum preserved the float trace during the night watch.",
+      "yearStart": 1916,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "harbor",
+        "float",
+        "recorder"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-prism",
+      "kind": "event",
+      "title": "Bench prism",
+      "description": "A laboratory notebook describes a reflected light experiment with a glass prism.",
+      "yearStart": 1918,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "optics",
+        "bench"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-slit",
+      "kind": "event",
+      "title": "Slit aperture trial",
+      "description": "Workshop book B records a narrow slit replacing the mirror assembly.",
+      "yearStart": 1921,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "optics",
+        "aperture"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-film",
+      "kind": "event",
+      "title": "Photographic tide recorder",
+      "description": "Acceptance sheet C lists the slit exposure head and a float-driven drum.",
+      "yearStart": 1924,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "optics",
+        "float",
+        "recorder"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-wire",
+      "kind": "event",
+      "title": "Wire transmission trial",
+      "description": "A telegraph crew transmitted readings from the existing float recorder.",
+      "yearStart": 1927,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "telegraph",
+        "float"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-exhibit",
+      "kind": "event",
+      "title": "Harbor museum label",
+      "description": "A later exhibition credited the prism inventor with the harbor instrument.",
+      "yearStart": 1941,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "harbor",
+        "optics"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-garden",
+      "kind": "event",
+      "title": "Glasshouse aperture",
+      "description": "A gardener tested a slit shade for orchids at the inland glasshouse.",
+      "yearStart": 1922,
+      "yearEnd": null,
+      "dateStart": null,
+      "dateEnd": null,
+      "temporalPrecision": "year",
+      "temporalCertainty": 1,
+      "aliases": [],
+      "tags": [
+        "optics",
+        "aperture"
+      ],
+      "metadata": {
+        "collection": "Fictional North Quay workshop papers"
+      },
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "gauge-c1",
+      "subjectId": "gauge-board",
+      "relation": "precedes",
+      "objectId": "gauge-drum",
+      "status": "supported",
+      "provenance": "source_asserted",
+      "confidence": 0.96,
+      "summary": "The watch ledger dates manual readings before the night recorder.",
+      "evidence": [
+        {
+          "id": "gauge-c1-source",
+          "claimId": "gauge-c1",
+          "kind": "citation",
+          "label": "Watch ledger A, folio 6",
+          "url": null,
+          "citation": "Watch ledger A, folio 6",
+          "quote": "Night trace begins on the new drum.",
+          "sourceDate": null,
+          "confidence": 0.96,
+          "metadata": {
+            "fictional": true
+          }
+        }
+      ],
+      "metadata": {
+        "authoredFor": "synthetic research exercise"
+      },
+      "createdAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-c2",
+      "subjectId": "gauge-slit",
+      "relation": "enabled",
+      "objectId": "gauge-film",
+      "status": "supported",
+      "provenance": "source_asserted",
+      "confidence": 0.91,
+      "summary": "The acceptance sheet identifies the slit mechanism in the installed recorder.",
+      "evidence": [
+        {
+          "id": "gauge-c2-source",
+          "claimId": "gauge-c2",
+          "kind": "citation",
+          "label": "Acceptance sheet C, item 3",
+          "url": null,
+          "citation": "Acceptance sheet C, item 3",
+          "quote": "Fit the slit exposure head from trial B.",
+          "sourceDate": null,
+          "confidence": 0.91,
+          "metadata": {
+            "fictional": true
+          }
+        }
+      ],
+      "metadata": {
+        "authoredFor": "synthetic research exercise"
+      },
+      "createdAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-c3",
+      "subjectId": "gauge-drum",
+      "relation": "contributed_to",
+      "objectId": "gauge-film",
+      "status": "supported",
+      "provenance": "source_asserted",
+      "confidence": 0.9,
+      "summary": "The parts list explicitly reuses the float-driven drum.",
+      "evidence": [
+        {
+          "id": "gauge-c3-source",
+          "claimId": "gauge-c3",
+          "kind": "citation",
+          "label": "Stores return D, line 4",
+          "url": null,
+          "citation": "Stores return D, line 4",
+          "quote": "Transfer one clock drum from the float recorder.",
+          "sourceDate": null,
+          "confidence": 0.9,
+          "metadata": {
+            "fictional": true
+          }
+        }
+      ],
+      "metadata": {
+        "authoredFor": "synthetic research exercise"
+      },
+      "createdAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-c4",
+      "subjectId": "gauge-prism",
+      "relation": "influenced",
+      "objectId": "gauge-film",
+      "status": "hypothesis",
+      "provenance": "user_asserted",
+      "confidence": 0.35,
+      "summary": "A later label suggests influence. The workshop records do not cite the prism.",
+      "evidence": [
+        {
+          "id": "gauge-c4-source",
+          "claimId": "gauge-c4",
+          "kind": "citation",
+          "label": "Museum label E, draft 2",
+          "url": null,
+          "citation": "Museum label E, draft 2",
+          "quote": "Our prism maker inspired the modern gauge.",
+          "sourceDate": null,
+          "confidence": 0.35,
+          "metadata": {
+            "fictional": true
+          }
+        }
+      ],
+      "metadata": {
+        "authoredFor": "synthetic research exercise"
+      },
+      "createdAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-c5",
+      "subjectId": "gauge-film",
+      "relation": "precedes",
+      "objectId": "gauge-wire",
+      "status": "supported",
+      "provenance": "source_asserted",
+      "confidence": 0.94,
+      "summary": "The transmission trial followed the photographic installation.",
+      "evidence": [
+        {
+          "id": "gauge-c5-source",
+          "claimId": "gauge-c5",
+          "kind": "citation",
+          "label": "Telegraph test F, entry 1",
+          "url": null,
+          "citation": "Telegraph test F, entry 1",
+          "quote": "Send the reading from the existing gauge.",
+          "sourceDate": null,
+          "confidence": 0.94,
+          "metadata": {
+            "fictional": true
+          }
+        }
+      ],
+      "metadata": {
+        "authoredFor": "synthetic research exercise"
+      },
+      "createdAt": "2026-11-29T00:00:00Z"
+    }
+  ],
+  "timelines": [
+    {
+      "id": "gauge-mechanics",
+      "title": "Float and clockwork",
+      "description": "Float and clockwork",
+      "nodeIds": [
+        "gauge-board",
+        "gauge-drum",
+        "gauge-film",
+        "gauge-wire"
+      ],
+      "timelineIds": [],
+      "queryTags": [],
+      "featured": false,
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-optics",
+      "title": "Optical interpretations",
+      "description": "Optical interpretations",
+      "nodeIds": [
+        "gauge-prism",
+        "gauge-slit",
+        "gauge-film",
+        "gauge-exhibit"
+      ],
+      "timelineIds": [],
+      "queryTags": [],
+      "featured": false,
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": "gauge-history",
+      "title": "Quay research collection",
+      "description": "Quay research collection",
+      "nodeIds": [],
+      "timelineIds": [
+        "gauge-mechanics",
+        "gauge-optics"
+      ],
+      "queryTags": [],
+      "featured": false,
+      "createdAt": "2026-11-29T00:00:00Z",
+      "updatedAt": "2026-11-29T00:00:00Z"
+    }
+  ]
+}

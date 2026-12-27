@@ -1,0 +1,33 @@
+{
+  "name": "@nobodyworld/eslint-config",
+  "version": "0.1.0",
+  "description": "Flat ESLint configuration presets for Nobodyworld packages and applications.",
+  "type": "module",
+  "exports": {
+    "./base": {
+      "types": "./base.d.mts",
+      "import": "./base.mjs"
+    },
+    "./react": {
+      "types": "./react.d.mts",
+      "import": "./react.mjs"
+    },
+    "./node": {
+      "types": "./node.d.mts",
+      "import": "./node.mjs"
+    },
+    "./package": {
+      "types": "./package.d.mts",
+      "import": "./package.mjs"
+    }
+  },
+  "peerDependencies": {
+    "@eslint/js": ">=10 <11",
+    "eslint": ">=10 <11",
+    "eslint-plugin-react-hooks": ">=7 <8",
+    "globals": ">=17 <18",
+    "typescript-eslint": ">=8.67 <9"
+  },
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE"
+}

@@ -1,0 +1,221 @@
+{
+  "dataset": {
+    "schema": "nobodyworld.epoch",
+    "version": 1,
+    "title": "Timeline parity fixture",
+    "description": "An intentionally simplified demonstration of nested timelines and cautious relationship claims. It is not a historical authority and does not claim a single linear causal history.",
+    "exportedAt": "2026-09-09T00:00:00Z",
+    "nodes": [
+      {
+        "id": "a",
+        "kind": "idea",
+        "title": "Alpha",
+        "description": "A demonstration node for the emergence and formal treatment of zero. Origins and transmission are historically complex and should be represented with competing claims and evidence in a real dataset.",
+        "yearStart": 100,
+        "yearEnd": null,
+        "dateStart": null,
+        "dateEnd": null,
+        "temporalPrecision": "century",
+        "temporalCertainty": 0.45,
+        "aliases": [
+          "zero"
+        ],
+        "tags": [
+          " Science "
+        ],
+        "metadata": {},
+        "createdAt": "2026-09-09T00:00:00Z",
+        "updatedAt": "2026-09-09T00:00:00Z"
+      },
+      {
+        "id": "b",
+        "kind": "idea",
+        "title": "Beta",
+        "description": "A demonstration node for the emergence and formal treatment of zero. Origins and transmission are historically complex and should be represented with competing claims and evidence in a real dataset.",
+        "yearStart": null,
+        "yearEnd": null,
+        "dateStart": null,
+        "dateEnd": null,
+        "temporalPrecision": "century",
+        "temporalCertainty": 0.45,
+        "aliases": [
+          "zero"
+        ],
+        "tags": [],
+        "metadata": {},
+        "createdAt": "2026-09-09T00:00:00Z",
+        "updatedAt": "2026-09-09T00:00:00Z"
+      },
+      {
+        "id": "c",
+        "kind": "idea",
+        "title": "Alpha",
+        "description": "A demonstration node for the emergence and formal treatment of zero. Origins and transmission are historically complex and should be represented with competing claims and evidence in a real dataset.",
+        "yearStart": 100,
+        "yearEnd": null,
+        "dateStart": null,
+        "dateEnd": null,
+        "temporalPrecision": "century",
+        "temporalCertainty": 0.45,
+        "aliases": [
+          "zero"
+        ],
+        "tags": [
+          "SCIENCE"
+        ],
+        "metadata": {},
+        "createdAt": "2026-09-09T00:00:00Z",
+        "updatedAt": "2026-09-09T00:00:00Z"
+      },
+      {
+        "id": "d",
+        "kind": "idea",
+        "title": "Outside",
+        "description": "A demonstration node for the emergence and formal treatment of zero. Origins and transmission are historically complex and should be represented with competing claims and evidence in a real dataset.",
+        "yearStart": 200,
+        "yearEnd": null,
+        "dateStart": null,
+        "dateEnd": null,
+        "temporalPrecision": "century",
+        "temporalCertainty": 0.45,
+        "aliases": [
+          "zero"
+        ],
+        "tags": [],
+        "metadata": {},
+        "createdAt": "2026-09-09T00:00:00Z",
+        "updatedAt": "2026-09-09T00:00:00Z"
+      }
+    ],
+    "claims": [
+      {
+        "id": "included",
+        "subjectId": "a",
+        "relation": "associated_with",
+        "objectId": "b",
+        "status": "supported",
+        "provenance": "imported",
+        "confidence": 0.8,
+        "summary": "Zero and positional notation are closely connected in the development of place-value number systems; this demo intentionally avoids asserting a single origin or direction of causation.",
+        "evidence": [],
+        "metadata": {
+          "illustrativeOnly": true
+        },
+        "createdAt": "2026-09-09T00:00:00Z"
+      },
+      {
+        "id": "outside",
+        "subjectId": "b",
+        "relation": "associated_with",
+        "objectId": "d",
+        "status": "supported",
+        "provenance": "imported",
+        "confidence": 0.8,
+        "summary": "Zero and positional notation are closely connected in the development of place-value number systems; this demo intentionally avoids asserting a single origin or direction of causation.",
+        "evidence": [],
+        "metadata": {
+          "illustrativeOnly": true
+        },
+        "createdAt": "2026-09-09T00:00:00Z"
+      },
+      {
+        "id": "sibling",
+        "subjectId": "a",
+        "relation": "associated_with",
+        "objectId": "d",
+        "status": "supported",
+        "provenance": "imported",
+        "confidence": 0.8,
+        "summary": "Zero and positional notation are closely connected in the development of place-value number systems; this demo intentionally avoids asserting a single origin or direction of causation.",
+        "evidence": [],
+        "metadata": {
+          "illustrativeOnly": true
+        },
+        "createdAt": "2026-09-09T00:00:00Z"
+      }
+    ],
+    "timelines": [
+      {
+        "id": "root",
+        "title": "Root",
+        "description": "Illustrative number/notation trail.",
+        "nodeIds": [
+          "b"
+        ],
+        "timelineIds": [
+          "child"
+        ],
+        "queryTags": [],
+        "featured": false,
+        "createdAt": "2026-09-09T00:00:00Z",
+        "updatedAt": "2026-09-09T00:00:00Z"
+      },
+      {
+        "id": "child",
+        "title": "Child",
+        "description": "Illustrative number/notation trail.",
+        "nodeIds": [
+          "a"
+        ],
+        "timelineIds": [],
+        "queryTags": [
+          "science"
+        ],
+        "featured": false,
+        "createdAt": "2026-09-09T00:00:00Z",
+        "updatedAt": "2026-09-09T00:00:00Z"
+      }
+    ]
+  },
+  "expected": {
+    "nodes": [
+      "a",
+      "c",
+      "b"
+    ],
+    "timelines": [
+      "child",
+      "root"
+    ],
+    "claims": [
+      "included"
+    ],
+    "memberships": [
+      {
+        "nodeId": "a",
+        "directTimelineIds": [
+          "child"
+        ],
+        "queryTimelineIds": [
+          "child"
+        ],
+        "matchedQueryTags": [
+          "science"
+        ]
+      },
+      {
+        "nodeId": "c",
+        "directTimelineIds": [],
+        "queryTimelineIds": [
+          "child"
+        ],
+        "matchedQueryTags": [
+          "science"
+        ]
+      },
+      {
+        "nodeId": "b",
+        "directTimelineIds": [
+          "root"
+        ],
+        "queryTimelineIds": [],
+        "matchedQueryTags": []
+      }
+    ]
+  },
+  "expectedTrail": [
+    "a",
+    "d",
+    "b"
+  ]
+}

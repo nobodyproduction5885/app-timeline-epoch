@@ -1,0 +1,31 @@
+[package]
+name = "epoch-desktop"
+version = "0.2.0"
+description = "EPOCH local-first temporal knowledge graph"
+
+edition = "2024"
+license-file = "../LICENSE"
+
+[lib]
+name = "epoch_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "epoch"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.11.5", features = [] }
+tauri-plugin-dialog = "=2.7.3"
+tauri-plugin-fs = "=2.5.2"
+tauri-plugin-clipboard-manager = "=2.3.3"
+tauri-plugin-store = "=2.4.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.41.1", features = ["bundled"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+time = { version = "0.3.55", features = ["macros", "parsing"] }
+parking_lot = "0.12"

@@ -1,0 +1,24 @@
+{
+  "name": "@nobodyworld/platform-tauri",
+  "version": "0.1.0",
+  "description": "Lazy Tauri 2 adapters for Nobodyworld platform interfaces.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "@tauri-apps/plugin-fs": "^2.0.0",
+    "@tauri-apps/plugin-store": "^2.0.0",
+    "@nobodyworld/contracts": "file:../contracts",
+    "@nobodyworld/platform": "file:../platform"
+  },
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE"
+}
