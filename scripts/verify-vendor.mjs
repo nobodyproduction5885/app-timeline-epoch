@@ -1,3 +1,4 @@
+import process from 'node:process';
 import {readFile, lstat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const expected=[
@@ -618,5 +619,5 @@ for(const [digest,file] of expected){
   const path=new URL('../'+file,import.meta.url);
   if(!(await lstat(path)).isFile() || createHash('sha256').update(await readFile(path)).digest('hex')!==digest)throw Error('Package file changed: '+file);
 }
-console.log('Verified package files',Object.keys(expected).length);
+process.stdout.write('Verified package files ' + expected.length + '\n');
 

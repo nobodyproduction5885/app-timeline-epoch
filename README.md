@@ -25,13 +25,11 @@ Use Node 24.18 or a compatible later 24.x release and `pnpm@12.10.1`. See [packa
 ```sh
 node scripts/verify-vendor.mjs
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm run build
-node --test tools/tests/discovery-metrics.test.mjs tools/tests/graph-layout.test.mjs tools/tests/photoshoot-recipes.test.mjs tools/tests/native-e2e-contract.test.mjs
+pnpm run check:portable
+pnpm run check:frontend
 ```
 
-These checks cover the frontend build, ranking metrics, graph layout, browser preview recipes and native CLI argument handling. The full `pnpm run portable:test` command also checks [Windows qualification files](docs/STATUS.md#windows-qualification) that are absent from the public source.
-
-These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
+The portable checks exercise timeline data, the Tauri lockfiles, synthetic Git import and [Windows qualification procedures](docs/STATUS.md#windows-qualification). Frontend checks lint and build the application. Vendor packages are checked against their file digests before installation.
 
 ## License
 

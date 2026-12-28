@@ -126,3 +126,21 @@ test("missing overrides, unpinned Cargo manifests and absent importer fail close
   input.pnpmLock = input.pnpmLock.replace("        version: 2.11.1", "        version: missing");
   assert(auditTauriVersions(input).errors.some(e => e.includes("invalid pnpm importer version")));
 });
+
+test("file adapter must resolve exactly once and match the root importer", () => {
+  const input = fixture();
+  const manifest = JSON.parse(input.packageJson);
+  const local = "file:vendor/platform-tauri";
+  manifest.dependencies["@nobodyworld/platform-tauri"] = local;
+  input.packageJson = JSON.stringify(manifest);
+  const slot = "      '@nobodyworld/platform-tauri':\n        specifier: " + local + "\n        version: " + local + "\n";
+  input.pnpmLock = input.pnpmLock.replace("    dependencies:\n", "    dependencies:\n" + slot)
+    .replace("platform-tauri@0.1.0", "platform-tauri@" + local);
+  assert.deepEqual(auditTauriVersions(input).errors, []);
+  for (const pnpmLock of [
+    input.pnpmLock.replace(slot, ""),
+    input.pnpmLock.replace("platform-tauri@" + local, "platform-tauri@0.1.0"),
+    input.pnpmLock + "\n  '@nobodyworld/platform-tauri@0.1.0':\n",
+    input.pnpmLock.replace("version: " + local, "version: file:vendor/other"),
+  ]) assert.equal(auditTauriVersions({ ...input, pnpmLock }).ok, false);
+});

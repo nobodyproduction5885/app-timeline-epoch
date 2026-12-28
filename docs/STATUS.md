@@ -28,10 +28,10 @@ The [web smoke pack](../.photoshoot/packs/web-smoke.json) defines two timeline v
 
 ## Windows qualification
 
-The complete `pnpm run portable:test` suite includes contract checks for three missing files in `scripts/`:
+[Invoke-EpochQualification.ps1](../scripts/Invoke-EpochQualification.ps1) dispatches three procedures. Review the source commit, host, test identity and managed evidence location before starting a Windows run. Use an isolated Windows profile and a clean checkout. Set `EPOCH_ACCEPTANCE_EVIDENCE_ROOT` to an existing managed directory outside the checkout and personal data.
 
-- `Invoke-EpochQualification.ps1`
-- `Invoke-EpochInstalledPreflight.ps1`
-- `Invoke-EpochCurrentInstalledPreflight.ps1`
+- `native-dialogs` uses the supplied Photoshoot checkout and an existing debug build. It interacts with real Windows dialogs.
+- `installer-evidence` checks build prerequisites and builds uninstalled bundles. Preserve the output and receipt digest separately.
+- `installed-preflight` verifies a pinned receipt and checks for existing processes, data, ownership conflicts and registrations. It requires the qualified commit to be integrated into a clean local main branch with the same tree and a matching origin/main. Refresh that tracking reference first. [Current preflight](../scripts/Invoke-EpochCurrentInstalledPreflight.ps1) additionally requires the same commit.
 
-The native journey harness also imports `tools/qualification/project-history.mjs`, which is absent. Help and argument validation are available without that module. Keep Windows qualification open until the reviewed procedures and project history source are available. The preview tests do not establish installer safety, host eligibility or native acceptance.
+Both preflights leave installation on hold. Passing portable tests establishes script syntax, rejection of an unexpected source and a round trip through a fictional Git history. It does not establish interactive acceptance, installation, removal, signing or release readiness.
