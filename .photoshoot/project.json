@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "epoch-browser-preview",
+  "name": "EPOCH browser preview",
+  "description": "Check the built-in timeline and graph examples on a disposable loopback server.",
+  "repositoryRoot": ".",
+  "target": {
+    "kind": "web",
+    "startCommand": "corepack pnpm@12.10.1 exec vite --host 127.0.0.1 --strictPort --port ${PHOTOSHOOT_PORT}",
+    "workingDirectory": ".",
+    "url": "http://127.0.0.1:${PHOTOSHOOT_PORT}",
+    "readyPath": "/",
+    "healthTimeoutMs": 45000,
+    "shutdownGraceMs": 2000,
+    "reuseExisting": false,
+    "allowRemote": false
+  },
+  "defaults": {
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    },
+    "colorScheme": "light",
+    "locale": "en-US",
+    "timezoneId": "UTC"
+  }
+}

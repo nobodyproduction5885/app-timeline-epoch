@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "timeline-wide",
+  "name": "Timeline at 1440 pixels",
+  "sceneId": "timeline-preview",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 1
+  },
+  "frame": {
+    "kind": "viewport"
+  },
+  "composition": {
+    "width": 1440,
+    "height": 900,
+    "background": "#ffffff",
+    "padding": 0,
+    "radius": 0,
+    "shadow": false,
+    "browserFrame": false
+  },
+  "validation": {
+    "requiredSelectors": [
+      "[data-epoch-host=\"browser-preview\"]",
+      ".epoch-timeline-entry"
+    ],
+    "forbiddenText": [
+      "Browser preview mode:",
+      "Unhandled exception"
+    ],
+    "noHorizontalOverflow": true,
+    "failOnConsoleError": true,
+    "stableForMs": 600
+  },
+  "output": {
+    "filename": "timeline-wide.png",
+    "approvedDirectory": "docs/assets/photoshoot"
+  },
+  "tags": [
+    "browser-preview",
+    "timeline"
+  ]
+}

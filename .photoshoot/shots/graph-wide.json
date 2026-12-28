@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "graph-wide",
+  "name": "Graph at 1440 pixels",
+  "sceneId": "graph-preview",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "deviceScaleFactor": 1
+  },
+  "frame": {
+    "kind": "viewport"
+  },
+  "composition": {
+    "width": 1440,
+    "height": 900,
+    "background": "#ffffff",
+    "padding": 0,
+    "radius": 0,
+    "shadow": false,
+    "browserFrame": false
+  },
+  "validation": {
+    "requiredSelectors": [
+      "[data-epoch-host=\"browser-preview\"]",
+      ".epoch-node",
+      ".epoch-edges path"
+    ],
+    "forbiddenText": [
+      "Browser preview mode:",
+      "Unhandled exception"
+    ],
+    "noHorizontalOverflow": true,
+    "failOnConsoleError": true,
+    "stableForMs": 600
+  },
+  "output": {
+    "filename": "graph-wide.png",
+    "approvedDirectory": "docs/assets/photoshoot"
+  },
+  "tags": [
+    "browser-preview",
+    "graph"
+  ]
+}

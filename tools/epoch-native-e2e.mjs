@@ -14,7 +14,6 @@ import net from "node:net";
 import { DatabaseSync } from "node:sqlite";
 import { normalizeEpochImport } from "./simple-event-converter.mjs";
 import { exerciseManagement, verifyManagementRestart } from "./epoch-native-management.mjs";
-import { exerciseResearch, exerciseFileIntegrity, exerciseExchangeHistories, exerciseWorkflows, verifyWorkflowRestart, exerciseScale, verifyScaleRestart } from "./epoch-native-workflows.mjs";
 import { readEpochNativeSnapshot } from "./epoch-native-snapshot.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -648,6 +647,8 @@ async function cycle(index, chromium, profile, evidence, phase) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) { process.stdout.write(help); return; }
+  // Help and invalid arguments must work without optional native fixtures.
+  const { exerciseResearch, exerciseFileIntegrity, exerciseExchangeHistories, exerciseWorkflows, verifyWorkflowRestart, exerciseScale, verifyScaleRestart } = await import("./epoch-native-workflows.mjs");
   assert.equal(process.platform, "win32", "Windows 11 required");
   assert(/^v24\./.test(process.version), "EPOCH requires Node 24");
   for (const name of ["EPOCH_DEV_DATA_DIR", "WEBVIEW2_USER_DATA_FOLDER", "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]) {

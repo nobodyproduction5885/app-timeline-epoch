@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "timeline-preview",
+  "name": "Timeline preview",
+  "path": "/",
+  "steps": [
+    {
+      "action": "waitFor",
+      "selector": "[data-epoch-host=\"browser-preview\"]",
+      "state": "visible",
+      "timeoutMs": 15000
+    },
+    {
+      "action": "waitFor",
+      "selector": ".epoch-timeline-entry",
+      "state": "visible",
+      "timeoutMs": 15000
+    }
+  ],
+  "reducedMotion": true
+}

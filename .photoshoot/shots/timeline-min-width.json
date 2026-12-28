@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "timeline-min-width",
+  "name": "Timeline at 980 pixels",
+  "sceneId": "timeline-preview",
+  "viewport": {
+    "width": 980,
+    "height": 900,
+    "deviceScaleFactor": 1
+  },
+  "frame": {
+    "kind": "viewport"
+  },
+  "composition": {
+    "width": 980,
+    "height": 900,
+    "background": "#ffffff",
+    "padding": 0,
+    "radius": 0,
+    "shadow": false,
+    "browserFrame": false
+  },
+  "validation": {
+    "requiredSelectors": [
+      "[data-epoch-host=\"browser-preview\"]",
+      ".epoch-timeline-entry"
+    ],
+    "forbiddenText": [
+      "Browser preview mode:",
+      "Unhandled exception"
+    ],
+    "noHorizontalOverflow": true,
+    "failOnConsoleError": true,
+    "stableForMs": 600
+  },
+  "output": {
+    "filename": "timeline-min-width.png",
+    "approvedDirectory": "docs/assets/photoshoot"
+  },
+  "tags": [
+    "browser-preview",
+    "timeline"
+  ]
+}

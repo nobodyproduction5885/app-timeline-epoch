@@ -66,3 +66,12 @@ test("rank integrity refuses suppression, missing generation, budget and invalid
   const next={pair:["c","d"],score:0.9};
   assert.throws(()=>validateRanking([candidate,next],[generated,{...next,excluded:false}],protocol),/order/);
 });
+
+test("unavailable judgments and modified rankings remain explicit", () => {
+  const result = aggregate([empty]);
+  assert.equal(result.macro.recall, null);
+  assert.equal(result.macroContributors.recall, 0);
+  assert.throws(() => validateRanking([{...candidate,score:0.9}], [generated],protocol), /score/);
+  assert.throws(() => validateRanking([candidate], [generated],{...protocol, suppressed:[["b","a"]]}), /suppressed/);
+  assert.throws(() => metrics({...historical, generatedPositive:38}), /positive counts/);
+});

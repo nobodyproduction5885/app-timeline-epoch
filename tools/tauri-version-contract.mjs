@@ -82,20 +82,33 @@ function resolvedVersions(text, names) {
   }
   return found;
 }
-function adapterVersions(text, errors) {
+function adapterVersions(text, errors, manifest) {
   const lines = text.split(/\r?\n/);
   const snapshots = lines.lastIndexOf("snapshots:");
-  const start = lines.findIndex((line, index) =>
-    index > snapshots && line === "  '@nobodyworld/platform-tauri@0.1.0':");
-  if (snapshots < 0 || start < 0) {
-    errors.push("Missing Nobodyworld platform-tauri 0.1.0 lock snapshot");
+  const key = "@nobodyworld/platform-tauri";
+  const local = manifest.dependencies?.[key] === "file:vendor/platform-tauri";
+  const locator = local ? "file:vendor/platform-tauri" : "0.1.0";
+  const records = lines.flatMap((line, i) =>
+    i > snapshots && line.startsWith("  '" + key + "@") ? [i] : []);
+  const start = records[0];
+  if (local) {
+    const root = lines.slice(lines.lastIndexOf("  .:"), snapshots);
+    const slot = root.indexOf("      '" + key + "':");
+    if (slot < 0 || root[slot + 1] !== "        specifier: " + locator ||
+        root[slot + 2] !== "        version: " + locator) errors.push("Invalid platform-tauri file importer");
+  }
+  if (snapshots < 0 || records.length !== 1 || lines[start] !== "  '" + key + "@" + locator + "':") {
+    errors.push("Missing or ambiguous Nobodyworld platform-tauri lock snapshot");
     return new Map();
   }
   const found = new Map();
   for (const line of lines.slice(start + 1)) {
     if (/^ {2}'[^']+':\s*$/.test(line)) break;
     const item = line.match(/^ {6}'(@tauri-apps\/[^']+)':\s*(\d+\.\d+\.\d+)\s*$/);
-    if (item) found.set(item[1], item[2]);
+    if (item) {
+      if (found.has(item[1])) errors.push("Duplicate adapter dependency " + item[1]);
+      found.set(item[1], item[2]);
+    }
   }
   return found;
 }
@@ -109,7 +122,7 @@ export function auditTauriVersions({ packageJson, cargoToml, pnpmLock, cargoLock
   const overrides = overrideVersions(pnpmWorkspace, errors);
   const names = [...PAIRS.map(([, guest]) => guest), CLI];
   const foundVersions = resolvedVersions(pnpmLock, names);
-  const adapter = adapterVersions(pnpmLock, errors);
+  const adapter = adapterVersions(pnpmLock, errors, manifest);
   const versions = {};
   for (const [crate, guest] of PAIRS) {
     const rust = crates.get(crate);
