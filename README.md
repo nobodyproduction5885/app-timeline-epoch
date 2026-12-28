@@ -1,29 +1,37 @@
 # Epoch
 
-Connect events, people and ideas into timelines with supporting evidence.
+**Application** · Source under review
 
-## Source overview
+Connect events, people and ideas with evidence in interactive timelines.
 
-The workspace includes `src/`, `src-tauri/`, `examples/`.
+[Current scope](docs/STATUS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-See `package.json`, `src-tauri/Cargo.toml` for dependencies and toolchain settings.
+## Try a small example
 
-This source snapshot is under review. Some assets, datasets and local configuration may be absent. The checks below cover selected components. Full runtime behavior remains unverified.
+Start with [`examples/simple-events.json`](examples/simple-events.json).
 
-## Local data
+Compare the sample dates and identifiers before and after a portable export. Keep evidence references attached. Test any Windows bundle independently.
 
-Keep personal workspaces, browser profiles, credentials, backups and exports outside this checkout. Use fictional test inputs. Review changes in a separate copy before sharing. Ignore rules cannot protect tracked files.
+## Scope and data
 
-## Local packages
+Verify local packages before installation. Portable checks and Windows bundle checks cover different parts of the timeline workflow.
 
-Run node scripts/verify-vendor.mjs before installing. The included packages use local file dependencies. No organization registry token is required for them. Use the declared package manager for other dependencies.
+Use fictional inputs in a separate workspace. Keep credentials, personal data, exports and backups outside the checkout.
 
+## Check the source
 
-## Source checks
+Use Node 24.18 or a compatible later 24.x release and `pnpm@12.10.1`. See [package scripts](package.json) for the available checks. Start in a clean checkout at the repository root.
 
-- Install dependencies with npm install --ignore-scripts and run npm run build.
-- Check Rust with cargo check --locked --manifest-path src-tauri/Cargo.toml after preparing any desktop resources. This does not produce an installer.
+```sh
+node scripts/verify-vendor.mjs
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run portable:test
+```
+
+Use the declared package manager and verify vendor files first. Portable timeline checks run independently of native packaging.
+
+These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
 
 ## License
 
-Source-available evaluation. See the root license file for the applicable terms. Third-party material retains its own terms.
+[Source-available evaluation](LICENSE) applies to the original project material. Third-party components retain their own terms.
