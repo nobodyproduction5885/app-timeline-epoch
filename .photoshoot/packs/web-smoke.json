@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "web-smoke",
+  "name": "Timeline and graph checks",
+  "shotIds": [
+    "timeline-wide",
+    "timeline-min-width",
+    "graph-wide"
+  ]
+}
