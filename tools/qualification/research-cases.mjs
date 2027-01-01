@@ -145,7 +145,7 @@ const stamp = "2000-01-01T00:00:00.000Z";
 const metadata = { syntheticFixture: true };
 const letters = "abcdefghijkl";
 
-function node(id, [title, yearStart, description, tags, alias, citation], kind) {
+export function node(id, [title, yearStart, description, tags, alias, citation], kind) {
   return {
     id, kind, title, description, yearStart, yearEnd: null, dateStart: null, dateEnd: null,
     temporalPrecision: yearStart === null ? "unknown" : "year", temporalCertainty: yearStart === null ? 0 : 1,
@@ -156,7 +156,7 @@ function node(id, [title, yearStart, description, tags, alias, citation], kind) 
 
 // An unrelated municipal archive adds common terms, recurring series and retrieval competition.
 // No label, question or relevance rationale is attached to any scored record.
-function background(index, seed, year) {
+export function background(index, seed, year) {
   const collections = ["School", "Harbour", "Market", "Library", "Parish", "Water", "Railway", "Court", "Theatre", "Postal"];
   const series = ["receipts", "payroll", "purchases", "leases", "maintenance", "returns", "notices", "inventory"];
   const ward = (index * 17 + seed) % 31;
