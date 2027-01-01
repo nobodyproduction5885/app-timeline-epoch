@@ -33,6 +33,19 @@ The [review workflow](../tools/qualification/review.mjs) uses the same generatio
 
 These checks verify the synthetic rules. They do not measure native recall, precision, persistence or usability. No results are uploaded and no suggestion is accepted automatically.
 
+## Measure research discovery
+
+Run `node tools/qualification/review.mjs --research --seed 43` from the checkout with Node 24 and a Rust 2024 toolchain. The opt-in [research runner](../tools/qualification/research.mjs) builds a small [probe](../tools/qualification/research-probe/main.rs) using Cargo offline with its committed lockfile. The locked crates must already be cached. Use `--out <existing-directory>` for an external output parent. The ordinary portable review stays Node-only.
+
+Open `research.html` and expand a collection to inspect competing testimony, the ranked queue, score explanations and the eight leads worth comparing. `research.json` records the settings, source and input hashes, compiler warnings, results for each question, missed leads and aggregate measurements. The neighboring dataset and label files support review. Exit zero means the diagnostic completed. Check `totals[].targetMet` for performance. A failed build, malformed input or invalid ranking stops the run.
+
+The [fictional cases and labels](../tools/qualification/research-cases.mjs) were committed before the first scoring run. This is a development set made by the same author as the evaluation. Keep it separate from independent acceptance results. Seeds vary input order and the larger archive's background material. They do not add independent judgments.
+
+- The canal closure, photographic anomaly, printing dispute and rail delay each have 12 core records, including four misleading controls. Each case has eight relevant comparison pairs, 37 negative pairs and 17 unjudged pairs after removing three existing claims and one dismissal. A contradictory source can be a relevant lead.
+- The probe imports the product Rust validation, candidate generation and scoring modules directly. It mirrors suppression, date orientation and ranking from the store in memory. It does not run SQLite persistence, mutate a workspace or create suggestions. No labels are sent to the scorer.
+- Repeat each question with 501 municipal records added. This changes both the corpus and the candidate strategy. Do not pool the repeated leads as new examples. Pairs involving the additional records remain unjudged.
+- Score the first 5 and 12 eligible results per collection with the same 0.35 floor. Recall divides hits by known leads. Judged precision excludes unjudged returns. Lower and upper bounds count every unjudged return as incorrect or correct. The report also gives candidate recall, F1, reviews per hit and contributor counts. The development targets are 70% recall and 75% judged precision.
+
 ## Test references
 
 - [`tools/tests/completion-contract.test.mjs`](../tools/tests/completion-contract.test.mjs)

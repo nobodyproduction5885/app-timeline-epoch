@@ -32,7 +32,7 @@ const ids = (records) => records.map((record) => record.id);
 
 async function main() {
   const { values } = parseArgs({ options: {
-    seed: { type: "string", default: "42" }, out: { type: "string" },
+    seed: { type: "string", default: "42" }, out: { type: "string" }, research: { type: "boolean" },
   } });
   const seed = Number(values.seed);
   if (!/^(0|[1-9]\d*)$/.test(values.seed) || seed > 4294967295) throw new Error("Expected --seed 0..4294967295");
@@ -45,6 +45,16 @@ async function main() {
   // Only synthetic evidence in this fresh directory. The portable CLIs retain atomic publication.
   const write = (name, text) => writeFile(file(name), text, { flag: "wx", mode: 0o600 });
   const save = (name, data) => write(name, serialize(data));
+  if (values.research) {
+    const { researchReview } = await import("./research.mjs");
+    const summary = await researchReview({ seed, write, save });
+    for (const row of summary.totals) {
+      console.log(row.size, "budget", row.budget, "hits", row.micro.tp, "false positives", row.micro.fp,
+        "unjudged", row.micro.unjudged, row.targetMet ? "targets met" : "targets missed");
+    }
+    console.log("Development diagnostic", file("research.html"));
+    return;
+  }
   const { dataset, incoming } = reviewCase(seed);
   const input = file("harbour.epoch.json");
   const output = file("selected.epoch.json");
