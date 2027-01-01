@@ -1,0 +1,174 @@
+[
+  {
+    "id": "atlas",
+    "title": "Two coastlines",
+    "question": "Which survey supplied the bay outline in the school atlas?",
+    "records": [
+      ["School atlas", 1841, "The inset shows a spur across the bay mouth.", "maps", "", ""],
+      ["Printer's invoice", 1840, "A tracing was brought from the pilot office.", "maps", "", ""],
+      ["Publisher's diary", 1841, "Our only model was a chart borrowed from the navy.", "maps", "", ""],
+      ["Cabinet inventory", 1842, "The atlas sits with proof K9.", "inventory", "", ""],
+      ["Sounding sheet", 1837, "A pilot added a pencil spit across the entrance.", "hydrography", "", ""],
+      ["Admiralty plate", 1835, "The channel is uninterrupted on this naval impression.", "hydrography", "", ""],
+      ["Overdue slip", null, "Plate returned to the fleet library after eight weeks.", "library", "", ""],
+      ["Proof K9", 1840, "A burr interrupts the shoreline under the pasted insert.", "maps", "", ""],
+      ["School Atlas", 1841, "A pupil's anatomy book with a folded plate.", "medicine", "", ""],
+      ["Pilot office", 1840, "Telegraph bills for Pilot village.", "office", "", ""],
+      ["Fleet Library", 1841, "A collection of sermons at Fleet chapel.", "library", "", ""],
+      ["Bay outline", 1841, "Plan for a projecting window in the school.", "building", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Compositor", "I copied the pilot's tracing."],
+      ["ca", "Publisher", "Every line came from the naval chart."]
+    ],
+    "reference": "da",
+    "dismissed": "il",
+    "groups": [
+      "abce",
+      "dfgh",
+      "jkl"
+    ],
+    "leads": {
+      "bc": "Contrast the claimed models.",
+      "ae": "Compare the shape at the mouth.",
+      "af": "A clear passage weighs against the naval model.",
+      "be": "Identify the pilot sketch.",
+      "cf": "Check the diary against the naval impression.",
+      "cg": "Test whether the borrowing was possible.",
+      "fg": "Identify the returned item.",
+      "dh": "Locate the intermediate state.",
+      "eh": "Compare the pencilled correction with the proof.",
+      "fh": "Check the earlier shoreline."
+    },
+    "negatives": "ai bi ci di ei fi hi bj ej aj dj cj gk fk ck ak dk al el hl jl"
+  },
+  {
+    "id": "orchard",
+    "title": "The late blossom",
+    "question": "Was the recorded flowering delay a planting change or a cold spring?",
+    "records": [
+      ["Temperature chart", 1932, "Frost followed the first warm spell at Rowan Farm.", "weather", "", ""],
+      ["Annual return", 1932, "First blossom reported on May 19, twelve days late.", "orchard", "", ""],
+      ["Forester's note", 1932, "The block was replanted with a slow variety last winter.", "orchard", "", ""],
+      ["Tenant interview", 1933, "Old trees stood until autumn. The buds froze.", "orchard", "", ""],
+      ["Order 77", 1931, "Late Golden whips ordered for the north slope.", "nursery", "", ""],
+      ["Dispatch advice", 1932, "Order 77 held for payment until September.", "nursery", "", ""],
+      ["Glass slide", null, "Brown tissue in a bud from the north slope.", "botany", "", ""],
+      ["Plot diagram", 1932, "The return applies to row six beside the shed.", "survey", "", ""],
+      ["Annual return", 1932, "Tax figures for Rowan Foundry.", "finance", "", ""],
+      ["Late Golden", 1932, "A yellow canary awarded a cup in May.", "show", "", ""],
+      ["Dispatch advice", 1932, "Crated glass sent to Rowan School.", "freight", "", ""],
+      ["Temperature chart", 1932, "A kiln log for glazed tiles.", "weather", "", ""]
+    ],
+    "accounts": [
+      ["cb", "Forester", "The new stock blooms late."],
+      ["db", "Tenant", "A freeze killed our first flush."]
+    ],
+    "reference": "hb",
+    "dismissed": "il",
+    "groups": [
+      "abdh",
+      "cfgjk",
+      "ei"
+    ],
+    "leads": {
+      "cd": "Resolve incompatible planting dates.",
+      "ad": "Check the frost recollection.",
+      "ab": "Align temperature with bloom date.",
+      "ce": "Identify the proposed replacement.",
+      "cf": "Determine whether planting was possible.",
+      "ef": "Trace the order to shipment.",
+      "dg": "Look for damaged buds.",
+      "ag": "Compare tissue damage to frost.",
+      "eh": "Was the order for the surveyed location?",
+      "gh": "Locate the sampled bud."
+    },
+    "negatives": "bi ai ci di fi hi ij ej fj cj bj gj fk gk ak dk ek al bl dl gl"
+  },
+  {
+    "id": "will",
+    "title": "Three signatures",
+    "question": "Which Elin Voss witnessed the bequest to the mill trust?",
+    "records": [
+      ["Apprentice list", 1882, "Elin Voss bound to a binder on Dock Street.", "trade", "E Voss", ""],
+      ["Mill testament", 1885, "Witness E Voss signs with a looped V.", "estate", "", ""],
+      ["Executor letter", 1885, "The witness was the binder from Dock Street.", "estate", "", ""],
+      ["Cousin statement", 1887, "My aunt, a retired teacher, signed that day.", "family", "", ""],
+      ["School salary book", 1883, "Ellen Voss retired after thirty years.", "school", "E Voss", ""],
+      ["Trust minute", 1885, "The testament was signed on the ferry at noon.", "estate", "", ""],
+      ["Ferry ticket", 1885, "One retired staff concession validated at midday.", "travel", "", ""],
+      ["Binding receipt", 1885, "An apprentice signed for leather inland at noon.", "trade", "", ""],
+      ["Mill testament", 1950, "Stage play about a disputed inheritance.", "estate", "", ""],
+      ["Dock Street", 1885, "A new dock road in another county.", "trade", "", ""],
+      ["Ferry ticket", 1885, "Fare for a cart on the western lake.", "travel", "", ""],
+      ["School salary book", 1885, "Pay roll for a school ship.", "school", "", ""]
+    ],
+    "accounts": [
+      ["cb", "Executor", "The binder signed before me."],
+      ["db", "Cousin", "I recognised my aunt's writing."]
+    ],
+    "reference": "fb",
+    "dismissed": "jl",
+    "groups": [
+      "abef",
+      "cdh",
+      "gik"
+    ],
+    "leads": {
+      "cd": "Compare witness identities.",
+      "ac": "Trace the trade address.",
+      "de": "Check the aunt's occupation.",
+      "ab": "Compare the apprentice signature.",
+      "be": "Compare the teacher signature.",
+      "fg": "Check the concession timing.",
+      "fh": "Could the signer be inland at noon?",
+      "ah": "Identify the inland apprentice.",
+      "eg": "Test eligibility for the concession.",
+      "ch": "Check the executor's account of location."
+    },
+    "negatives": "bi ai ci di ei fi hi aj cj hj bj ik gk fk dk ek el dl al bl gl"
+  },
+  {
+    "id": "clock",
+    "title": "The town chime",
+    "question": "Why did the bells strike twice during the proclamation?",
+    "records": [
+      ["Proclamation", 1814, "Two salutes interrupted the reading at the square.", "civic", "", ""],
+      ["Verger testimony", 1814, "A boy pulled the rope when the flag rose.", "church", "", ""],
+      ["Mechanic's bill", 1814, "The striking train repeated after a jam.", "clock", "", ""],
+      ["Flag order", 1813, "Raise the banner at the last sentence.", "civic", "", ""],
+      ["Tower inspection", 1814, "A worn pin lets the hammer fall back.", "clock", "", ""],
+      ["Bell rope invoice", 1815, "New hemp delivered to the tower in spring.", "church", "", ""],
+      ["Secretary's draft", 1814, "The second peal came before the last sentence.", "civic", "", ""],
+      ["Workshop sketch", null, "Two impacts per revolution when the pin slips.", "clock", "", ""],
+      ["Proclamation", 1814, "Shipping rates posted at the harbour.", "civic", "", ""],
+      ["Flag order", 1814, "Paving slabs for the town pump.", "civic", "", ""],
+      ["Tower inspection", 1814, "Fire escape at the powder works.", "clock", "", ""],
+      ["Bell Rope", 1814, "An inn beside the square.", "church", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Verger", "The flag was the boy's cue."],
+      ["ca", "Mechanic", "The mechanism fired twice unaided."]
+    ],
+    "reference": "ga",
+    "dismissed": "ik",
+    "groups": [
+      "abg",
+      "cehf",
+      "dij"
+    ],
+    "leads": {
+      "bc": "Compare the rival triggers.",
+      "bd": "Check the cue against the order.",
+      "dg": "Was the flag up yet?",
+      "bg": "Compare rope timing to the reading.",
+      "ce": "Verify the reported fault.",
+      "ch": "Check if the fault produced two strikes.",
+      "eh": "Link the worn component to the drawing.",
+      "bf": "Date evidence for a working rope.",
+      "ah": "Could the mechanism explain both sounds?",
+      "cg": "Compare repeat timing to the reading."
+    },
+    "negatives": "ai bi ci di fi gi aj bj dj gj ek ck hk bk gk fl bl al gl hl"
+  }
+]

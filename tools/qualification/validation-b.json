@@ -1,0 +1,174 @@
+[
+  {
+    "id": "dome",
+    "title": "Dome reopening",
+    "question": "Did a funding gap or failed glass delay the reopening?",
+    "records": [
+      ["Opening notice", 1964, "Winter garden opening moved from April to July.", "public", "", ""],
+      ["Engineer diary", 1964, "Three cracked panels stopped work in March.", "project", "", ""],
+      ["Council minutes", 1964, "Delay notice received on March 27.", "project", "", ""],
+      ["Treasurer report", 1964, "The contractor walked out over unpaid bills.", "finance", "", ""],
+      ["Bank ledger", 1964, "Transfer to Vale Glazing cleared March 12.", "finance", "", ""],
+      ["Site postcard", null, "Men fitting curved panes under scaffolding.", "project", "", ""],
+      ["Delivery slip", 1964, "Replacement panels due June 29 from Vale.", "freight", "", ""],
+      ["Lab notebook", 1964, "Radial fractures reproduced on three curved samples.", "glass", "", ""],
+      ["Opening notice", 1964, "July opening of a garden centre in Vale.", "public", "", ""],
+      ["Bank ledger", 1964, "Glassmakers savings club balances.", "finance", "", ""],
+      ["Council minutes", 1964, "Orders for garden seating, Vale village.", "project", "", ""],
+      ["Lab notebook", 1964, "Curved lens samples from a telescope.", "glass", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Engineer", "The panels were unsafe."],
+      ["da", "Treasurer", "All work ceased for lack of payment."]
+    ],
+    "reference": "ca",
+    "dismissed": "ij",
+    "groups": [
+      "abce",
+      "dfgh",
+      "jl"
+    ],
+    "leads": {
+      "bd": "Compare explanations.",
+      "be": "Could glass work continue after payment?",
+      "bh": "Check the crack pattern.",
+      "bg": "Verify replacement timing.",
+      "ag": "Does delivery explain July?",
+      "de": "Check the debt.",
+      "ce": "Was the transfer before the change?",
+      "fg": "Identify original or replacement panes.",
+      "fh": "Match sample curvature.",
+      "cd": "Check when the stoppage was reported."
+    },
+    "negatives": "ai bi ci ei gi ej dj cj gj aj ck ak bk ek ik hl fl bl gl il"
+  },
+  {
+    "id": "receipt",
+    "title": "Amber bead",
+    "question": "Was the museum bead excavated locally or bought from a dealer?",
+    "records": [
+      ["Accession 41", 1903, "Honey coloured disk with a chipped rim.", "museum", "Amber disk", "Book 4"],
+      ["Collector journal", 1902, "A pierced ornament came from trench six.", "field", "", ""],
+      ["Dealer catalogue", 1901, "Amber disk with a notch offered as lot 81.", "trade", "", ""],
+      ["Field drawing", 1902, "Sixth trench. Perforated bead sketched intact.", "field", "", ""],
+      ["Counterfoil", null, "Lot 81 paid by the curator with cash.", "trade", "", ""],
+      ["Donation card", 1903, "Accession 41 presented by the curator in May.", "museum", "", ""],
+      ["Packing list", 1903, "Chipped in transit from the dig according to driver.", "freight", "", ""],
+      ["Microscope card", 1904, "Rim break contains old dust below varnish.", "museum", "", ""],
+      ["Accession 41", 1903, "Brass disk from the railway museum.", "museum", "", "Book 4"],
+      ["Field drawing", 1902, "Hockey pitch with six marked sections.", "field", "", ""],
+      ["Amber Disk", 1901, "Dealer in phonograph recordings.", "trade", "", ""],
+      ["Donation card", 1903, "Blood donors listed in May.", "museum", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Collector", "We dug it up."],
+      ["ca", "Dealer", "I sold that bead to the curator."]
+    ],
+    "reference": "fa",
+    "dismissed": "jk",
+    "groups": [
+      "abdf",
+      "cegh",
+      "ikl"
+    ],
+    "leads": {
+      "bc": "Contrast origins.",
+      "ad": "Compare the sketch with the object.",
+      "bd": "Check the location.",
+      "ce": "Trace the lot payment.",
+      "ef": "Identify the curator as purchaser and donor.",
+      "ag": "Check reported damage.",
+      "gh": "Date the break relative to transport.",
+      "ch": "Compare the notch with the old fracture.",
+      "dg": "Could damage postdate the drawing?",
+      "bg": "Test the route from field to museum."
+    },
+    "negatives": "ai bi ci di ei fi gi aj bj dj gj ak ck ek ik fl al bl el il"
+  },
+  {
+    "id": "echo",
+    "title": "Second echo",
+    "question": "Is the duplicate return an island reflection or a chart recorder fault?",
+    "records": [
+      ["Radio officer", 1951, "The second trace follows the headland at every turn.", "radio", "", ""],
+      ["Service card", 1950, "Pen linkage occasionally rebounds on fast sweeps.", "instrument", "", ""],
+      ["Plot sheet", 1951, "A faint second echo trails the main arc by two divisions.", "survey", "", ""],
+      ["Bench report", 1951, "A sticking pen drew the return twice.", "instrument", "", ""],
+      ["Watch log", 1951, "Chart taken on the inbound leg in fog.", "survey", "", ""],
+      ["Calibration strip", null, "One pulse leaves two ink marks precisely two divisions apart.", "instrument", "", ""],
+      ["Pilot sketch", 1951, "Island lies behind the headland on approach.", "survey", "", ""],
+      ["Outgoing plot", 1951, "No duplicate on departure using a replacement pen.", "radio", "", ""],
+      ["Plot sheet", 1951, "Survey of planting divisions behind a headland.", "survey", "", ""],
+      ["Second Echo", 1951, "Radio theatre in two acts.", "radio", "", ""],
+      ["Service card", 1951, "Pen repairs at the postal counter.", "instrument", "", ""],
+      ["Watch log", 1951, "Timepieces returned for adjustment.", "survey", "", ""]
+    ],
+    "accounts": [
+      ["ac", "Officer", "The island gave a second return."],
+      ["dc", "Technician", "The recorder echoed its own stroke."]
+    ],
+    "reference": "ec",
+    "dismissed": "il",
+    "groups": [
+      "acde",
+      "bfh",
+      "gjkl"
+    ],
+    "leads": {
+      "ad": "Compare rival mechanisms.",
+      "ag": "Check sightline.",
+      "eg": "Reconstruct the approach.",
+      "bd": "Verify known fault.",
+      "bf": "Compare the rebound to spacing.",
+      "cf": "Match the measured lag.",
+      "df": "Test the technician's mechanism.",
+      "dh": "Effect of replacing the pen.",
+      "ah": "Compare headings.",
+      "ch": "Contrast traces."
+    },
+    "negatives": "ci ai ei gi fi aj cj hj gj ij bk dk fk hk ik el cl gl hl jl"
+  },
+  {
+    "id": "census",
+    "title": "Two cottages",
+    "question": "Did the family move or did the street numbers change?",
+    "records": [
+      ["Household return", 1891, "Nora Pell and three children at number 17.", "family", "", ""],
+      ["Daughter memoir", 1934, "We moved from thirteen when the twins were small.", "family", "", ""],
+      ["Rate collector", 1890, "Same cottage now bears seventeen on its door.", "tax", "", ""],
+      ["Water book", 1889, "Service 92 connects the Pell household at 13.", "utilities", "", ""],
+      ["Repair docket", 1892, "Nora Pell paid for a leak on service 92.", "utilities", "", ""],
+      ["Renumbering list", 1890, "Old 13 becomes 17 on the east side.", "civic", "", ""],
+      ["Birthday page", 1886, "The twins born in winter at Mill Row.", "family", "", ""],
+      ["Enumerator map", 1891, "The household is on the west side of Mill Row.", "civic", "", ""],
+      ["Household return", 1891, "Nora Peel, three children at 17 Mill Lane.", "family", "", ""],
+      ["Water book", 1889, "Reservoir depth reached 13 feet.", "utilities", "", ""],
+      ["Birthday page", 1886, "Winter celebrations at Mill Lane.", "family", "", ""],
+      ["Repair docket", 1892, "Boots mended for Nora Peel.", "trade", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Daughter", "We packed up the house."],
+      ["ca", "Collector", "Only the number changed."]
+    ],
+    "reference": "ha",
+    "dismissed": "jk",
+    "groups": [
+      "abdh",
+      "cfg",
+      "eik"
+    ],
+    "leads": {
+      "bc": "Contrast recollections.",
+      "de": "Trace the service across years.",
+      "df": "Check original number.",
+      "cf": "Check collector against official scheme.",
+      "fh": "Verify side of road.",
+      "bg": "Date the alleged move.",
+      "gh": "Identify the street.",
+      "ae": "Compare residence with the bill.",
+      "bh": "Locate the move destination.",
+      "ch": "Does the collector cover that side?"
+    },
+    "negatives": "ai bi ci di ei gi hi dj ej fj aj gk bk hk ik el al dl gl hl"
+  }
+]

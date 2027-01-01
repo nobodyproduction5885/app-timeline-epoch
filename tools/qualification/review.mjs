@@ -32,8 +32,11 @@ const ids = (records) => records.map((record) => record.id);
 
 async function main() {
   const { values } = parseArgs({ options: {
-    seed: { type: "string", default: "42" }, out: { type: "string" }, research: { type: "boolean" }, compare: { type: "string" },
+    suite: { type: "string" }, seed: { type: "string", default: "42" }, out: { type: "string" }, research: { type: "boolean" }, compare: { type: "string" },
   } });
+  if (values.suite !== undefined && (!values.research || !["development", "audit", "validation"].includes(values.suite))) {
+    throw new Error("Use --research --suite development, audit or validation");
+  }
   if (values.compare !== undefined && (!values.research || !values.compare)) {
     throw new Error("--compare requires --research and a saved research.json file");
   }
@@ -50,12 +53,12 @@ async function main() {
   const save = (name, data) => write(name, serialize(data));
   if (values.research) {
     const { researchReview } = await import("./research.mjs");
-    const summary = await researchReview({ seed, write, save, compare: values.compare });
+    const summary = await researchReview({ seed, suite: values.suite, write, save, compare: values.compare });
     for (const row of summary.totals) {
       console.log(row.size, "budget", row.budget, "hits", row.micro.tp, "false positives", row.micro.fp,
-        "unjudged", row.micro.unjudged, row.targetMet ? "targets met" : "targets missed");
+        "unjudged", row.micro.unjudged, row.targetMet === null ? "of " + row.slots + " slots" : row.targetMet ? "targets met" : "targets missed");
     }
-    console.log("Development diagnostic", file("research.html"));
+    console.log(summary.protocol.purpose, file("research.html"));
     return;
   }
   const { dataset, incoming } = reviewCase(seed);

@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { validationCase } from "../qualification/research-validation.mjs";
+import { measure, summarize } from "../qualification/research-measure.mjs";
+
+const read = (file) => JSON.parse(readFileSync(new URL("../qualification/" + file + ".json", import.meta.url)));
+const audit = read("audit");
+const reserved = ["a","b","c"].flatMap((suffix) => read("validation-" + suffix));
+
+test("new archives keep labels separate and have unique, unsuppressed judgments", () => {
+  assert.equal(audit.length, 3);
+  assert.equal(reserved.length, 12);
+  const ids = new Set();
+  for (const item of [...audit, ...reserved]) {
+    const data = validationCase(item, 513, 43);
+    const small = validationCase(item, 12, 43);
+    assert.deepEqual(data.labels, small.labels);
+    assert.deepEqual(data, validationCase(item, 513, 43));
+    for (const { id } of data.dataset.nodes) {
+      assert.ok(!ids.has(id));
+      ids.add(id);
+    }
+    const input = JSON.stringify({ dataset: data.dataset, dismissed: data.dismissed });
+    assert.ok(!input.includes(data.labels.question));
+    for (const lead of data.labels.positives) assert.ok(lead.rationale && !input.includes(lead.rationale));
+    const result = measure(data, { strategy: "indexed", generated: 0, rows: [] });
+    assert.equal(result.byBudget[5].positives, 10);
+    assert.ok(result.byBudget[5].negatives >= 20);
+    assert.equal(result.byBudget[5].precision, null);
+  }
+});
+
+test("empty positions still count against top-five yield", () => {
+  const data = validationCase(audit[0], 513, 43);
+  const result = measure(data, { strategy: "indexed", generated: 1,
+    rows: [{ pair: data.labels.positives[0].pair, score: 0.7 }] });
+  const [five, twelve] = summarize([12,513].map(size => ({ size, ...result })));
+  assert.equal(five.micro.precision, 1);
+  assert.equal(five.hitsPerSlot, 0.2);
+  assert.equal(five.targetMet, null);
+  assert.equal(twelve.targetMet, false);
+});

@@ -3,12 +3,12 @@ import { escape } from "./review-report.mjs";
 const pct = (n) => n === null ? "\u2014" : (n * 100).toFixed(1) + "%";
 const score = (n) => n === null ? "\u2014" : n.toFixed(3);
 
-function comparison({ size, budget, micro: m, targetMet }) {
+function comparison({ size, budget, micro: m, targetMet, slots, hitsPerSlot }) {
   return `<tr><th>${size} / ${budget}</th><td>${m.tp} / ${m.positives}</td>
-    <td>${pct(m.recall)}</td><td>${m.tp} / ${m.tp + m.fp} \u00b7 ${pct(m.precision)}</td>
+    <td>${m.tp} / ${slots} (${pct(hitsPerSlot)})</td><td>${pct(m.recall)}</td><td>${m.tp} / ${m.tp + m.fp} \u00b7 ${pct(m.precision)}</td>
     <td>${m.unjudged} / ${m.reviews}</td>
     <td>${pct(m.precisionLowerBound)} \u2013 ${pct(m.precisionUpperBound)}</td>
-    <td>${targetMet ? "Met" : "Missed"}</td></tr>`;
+    <td>${targetMet === null ? "Descriptive" : targetMet ? "Met" : "Missed"}</td></tr>`;
 }
 
 function panel(run, nodes) {
@@ -25,10 +25,10 @@ function panel(run, nodes) {
   const leads = run.leads.map((r) => `<li><b class="${r.outcome === "found" ? "hit" : "miss"}">
     ${r.rank ? "#" + r.rank + " " : ""}${r.outcome}</b> \u00b7 ${score(r.score)} \u00b7 ${titles(r.pair)}
     <p>${escape(r.rationale)}</p></li>`).join("");
-  return `<details><summary>${run.size} records \u00b7 ${run.strategy} \u00b7 ${m.tp}/8 leads found \u00b7 ${m.fp} false positives \u00b7 ${m.unjudged} unjudged</summary>
+  return `<details><summary>${run.size} records \u00b7 ${run.strategy} \u00b7 ${m.tp}/${m.positives} leads found \u00b7 ${m.fp} false positives \u00b7 ${m.unjudged} unjudged</summary>
     <p><a href="${run.id}-${run.size}.epoch.json">Open dataset</a> \u00b7 ${run.generated} pairs generated \u00b7 ${run.excluded} suppressed \u00b7 ${run.eligible} at or above 0.35</p>
     <h4>Review queue at 12</h4><ol>${rows || "<li>No qualifying suggestions</li>"}</ol>
-    <h4>All eight expected leads</h4><ul>${leads}</ul></details>`;
+    <h4>All expected leads</h4><ul>${leads}</ul></details>`;
 }
 
 function changes(baseline, totals) {
@@ -47,7 +47,7 @@ function changes(baseline, totals) {
     </tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
-export function researchPage({ totals, runs, seed, baseline }, archives) {
+export function researchPage({ totals, runs, seed, baseline, protocol }, archives) {
   const indexed = totals.find((r) => r.size === 513 && r.budget === 12);
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -65,18 +65,18 @@ blockquote{border-top:3px solid #147063;margin:0;background:white;padding:1.2em;
 cite{display:block;margin-top:1em;font:600 .9rem system-ui}details{margin:.8em 0;border-bottom:1px solid #c5d1cc}
 summary{cursor:pointer;font-weight:650;padding:.8em 0}li{margin-bottom:1em;overflow-wrap:anywhere}li p{margin:.3em 0}
 </style><main>
-<header>EPOCH / FICTIONAL ARCHIVES \u00b7 EDITION 1 \u00b7 SEED ${seed}</header>
+<header>EPOCH / FICTIONAL ARCHIVES \u00b7 EDITION ${protocol?.edition ?? 1} \u00b7 SEED ${seed}</header>
 <h1>Which leads survive the noise?</h1>
-<p>Four research questions, each with eight relevant pairs. A lead is worth comparing even when the sources disagree. Relevance does not establish identity, influence or causation. A high score means a strong match under the scoring rules, even when records refer to different people or places.</p>
+<p>${archives.length} research questions. A lead is worth comparing even when the sources disagree. Relevance does not establish identity, influence or causation. A high score means a strong match under the scoring rules, even when records refer to different people or places.</p>
 ${changes(baseline, totals)}
 <h2>Discovery results</h2>
-<p>Each case starts with 12 records. The second run adds 501 municipal records and switches to indexed discovery. Both the collection and the strategy change. The same 32 leads are measured twice.</p>
+<p>Each case starts with 12 records. The second run adds 501 municipal records and switches to indexed discovery. Both the collection and the strategy change. The same ${indexed.micro.positives} leads are measured twice.</p>
 <div tabindex="0" role="region" aria-label="Results by size and review budget"><table><thead><tr>
-<th>Nodes / limit</th><th>Hits</th><th>Recall</th><th>Judged precision</th><th>Unjudged</th><th>Precision bounds</th><th>Targets</th>
+<th>Nodes / limit</th><th>Hits</th><th>Hits / slots</th><th>Recall</th><th>Judged precision</th><th>Unjudged</th><th>Precision bounds</th><th>Targets</th>
 </tr></thead><tbody>${totals.map(comparison).join("")}</tbody></table></div>
-<p>Targets are 70% recall and 75% judged precision. The score floor is 0.35. Each limit applies per question. Judged precision counts hits among labeled returns. Pairs involving unrelated controls from the original case count as false positives. Background records and other unlabeled matches remain unjudged. Bounds treat all unjudged returns as wrong or right. A dash means the denominator is zero.</p>
+<p>At twelve the targets are 70% recall and 75% judged precision. At five use hits per available slot. Empty slots earn no credit. The score floor is 0.35. Each limit applies per question. Judged precision counts hits among labeled returns. Explicit negative judgments count as false positives. Background records and other unlabeled matches remain unjudged. Bounds treat all unjudged returns as wrong or right. A dash means the denominator is zero.</p>
 <p><b>Indexed misses at 12</b> \u00b7 ${indexed.misses["not generated"]} never generated \u00b7 ${indexed.misses["below floor"]} below the floor \u00b7 ${indexed.misses["outside budget"]} outside the review budget.</p>
-<p>Development diagnostic only. One author prepared the scenarios and labels. The Rust generator and scorer run in memory. The probe reproduces review ordering without opening a database. <a href="research.json">Metrics, ranks and source hashes</a></p>
+<p>${escape(protocol?.purpose ?? "Development diagnostic")}. Repeated runs reuse the same labels. The Rust generator and scorer run in memory. The probe reproduces review ordering without opening a database. <a href="research.json">Metrics, ranks and source hashes</a></p>
 ${archives.map(({ id, dataset, question }) => {
     const nodes = new Map(dataset.nodes.map((n) => [n.id, n]));
     return `<h2>${escape(dataset.title)}</h2><h3>${escape(question)}</h3>

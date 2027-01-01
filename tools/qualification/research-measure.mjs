@@ -69,14 +69,15 @@ export function summarize(runs) {
     assert.ok(selections.length, "Missing workload");
     const totals = aggregate(selections.map((run) => run.byBudget[budget]));
     const { recall, precision } = totals.micro;
-    const targetMet = recall !== null && precision !== null &&
+    const targetMet = budget === 5 ? null : recall !== null && precision !== null &&
       recall >= protocol.target.recall && precision >= protocol.target.precision;
     const misses = Object.fromEntries(["not generated", "below floor", "outside budget"].map((type) => [
       type, selections.flatMap((run) => run.leads).filter((lead) =>
         type === "outside budget" ? lead.rank !== null && lead.rank > budget : lead.outcome === type).length,
     ]));
     assert.equal(totals.micro.tp + Object.values(misses).reduce((a,b) => a + b, 0), totals.micro.positives);
-    return { size, budget, ...totals, targetMet, misses };
+    const slots = selections.length * budget;
+    return { size, budget, ...totals, targetMet, misses, slots, hitsPerSlot: totals.micro.tp / slots };
   }));
 }
 
@@ -85,13 +86,16 @@ export function summarize(runs) {
 export function compareResearch(before, current) {
   assert.equal(before.seed, current.seed, "Baseline seed changed");
   assert.deepEqual(before.protocol, current.protocol, "Evaluation settings changed");
-  for (const source of ["research-cases.mjs", "discovery-metrics.mjs"]) {
+  const sources = ["research-cases.mjs", "discovery-metrics.mjs"];
+  if (current.protocol.files) sources.push(...current.protocol.files, "research-validation.mjs", "research-measure.mjs");
+  for (const source of sources) {
     assert.ok(current.source[source] && before.source[source] === current.source[source], "Labels or metrics changed");
   }
   assert.equal(before.runs.length, current.runs.length, "Workloads changed");
   for (const run of current.runs) {
     const prior = before.runs.find((r) => r.size === run.size && r.id === run.id);
     assert.ok(prior && prior.inputSha256 === run.inputSha256, "Baseline input changed");
+    if (current.protocol.files || prior.labelsSha256) assert.equal(prior.labelsSha256, run.labelsSha256, "Judgments or dismissals changed");
     assert.deepEqual(prior.leads.map((r) => key(r.pair)), run.leads.map((r) => key(r.pair)), "Known leads changed");
     for (const budget of protocol.budgets) {
       const ranked = prior.review.slice(0, budget);
@@ -104,6 +108,9 @@ export function compareResearch(before, current) {
     }
   }
   const totals = summarize(before.runs);
-  assert.deepEqual(totals, before.totals, "Baseline totals disagree");
+  // Original development reports predate the fixed slot denominator.
+  const legacy = current.protocol.edition === 1 && before.totals.every((row) => !("slots" in row));
+  assert.deepEqual(legacy ? totals.map(({ slots, hitsPerSlot, ...row }) =>
+    ({ ...row, targetMet: row.targetMet ?? false })) : totals, before.totals, "Baseline totals disagree");
   return totals;
 }
