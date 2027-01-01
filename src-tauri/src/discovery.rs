@@ -956,4 +956,76 @@ mod review_tests {
         s.nodes[4].description = "Metal rod".into();
         assert!(compare(&s).0 < 0.35);
     }
+
+    #[test]
+    fn nearby_clock_readings_need_temporal_and_collection_context() {
+        let mut s = archive();
+        s.claims.clear();
+        s.nodes[0].description = "Left at three thirty.".into();
+        s.nodes[1].description = "Return logged 15:45.".into();
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[0], &s.nodes[1])
+        };
+        s.nodes[0].year_start = Some(1921);
+        s.nodes[1].year_start = Some(1921);
+        assert!(compare(&s).0 < 0.35);
+        s.timelines.push(timeline("hours", &["a", "b"]));
+        let result = compare(&s);
+        assert!(result.0 >= 0.35 && result.1.contains("AM or PM"));
+        assert_eq!(
+            result,
+            ConnectionScorer::for_discovery(&s).score(&s.nodes[1], &s.nodes[0])
+        );
+        assert!(
+            ConnectionScorer::new(s.nodes.iter())
+                .score(&s.nodes[0], &s.nodes[1])
+                .0
+                < 0.35
+        );
+        for invalid in ["15:46", "27:30", "15:30 pm", "15:60", "15:3"] {
+            s.nodes[1].description = invalid.into();
+            assert!(compare(&s).0 < 0.35);
+        }
+        s.nodes[1].description = "15:30".into();
+        s.nodes[1].year_start = Some(1890);
+        assert!(compare(&s).0 < 0.35);
+    }
+
+    #[test]
+    fn counts_match_only_with_the_following_word_and_context() {
+        let mut s = archive();
+        s.nodes[0].description = "Two crates arrived".into();
+        s.nodes[3].description = "Sent 2 crates".into();
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[0], &s.nodes[3])
+        };
+        assert!(compare(&s).1.contains("same count"));
+        for variant in ["3 crates", "2 boxes", "Two sealed crates"] {
+            s.nodes[3].description = variant.into();
+            assert!(!compare(&s).1.contains("same count"));
+        }
+        s.claims.clear();
+        s.nodes[3].description = "Sent 2 crates".into();
+        assert!(!compare(&s).1.contains("same count"));
+    }
+
+    #[test]
+    fn a_namesake_does_not_inherit_the_other_records_dispute_context() {
+        let mut s = archive();
+        s.nodes.push(record("d", "Dispatch", "Porcelain"));
+        s.timelines.push(timeline("claims", &["a", "b"]));
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[3], &s.nodes[4])
+        };
+        assert!(compare(&s).1.contains("different record"));
+        s.nodes.reverse();
+        s.claims.clear();
+        let scorer = ConnectionScorer::for_discovery(&s);
+        assert!(
+            !scorer
+                .score(&s.nodes[1], &s.nodes[0])
+                .1
+                .contains("different record")
+        );
+    }
 }

@@ -65,10 +65,84 @@ const CODE: u8 = 8;
 const PROPER: u8 = 16;
 const CITATION: u8 = 32;
 
+const COUNTS: [&str; 12] = [
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+    "twelve",
+];
+
+fn count_word(token: &str) -> Option<u8> {
+    COUNTS
+        .iter()
+        .position(|word| token.eq_ignore_ascii_case(word))
+        .map(|i| i as u8 + 1)
+}
+
+// A written 12-hour reading without a meridiem has two possibilities.
+// Keep it distinct from an explicit 24-hour reading. Never assign a date.
+#[derive(Default)]
+struct ClockHints {
+    numeric: BTreeSet<u16>,
+    written: BTreeSet<u16>,
+}
+
+impl ClockHints {
+    fn extract(text: &str) -> Self {
+        let words: Vec<_> = text
+            .split_whitespace()
+            .take(128)
+            .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()))
+            .collect();
+        let mut hints = Self::default();
+        // Only compare ambiguous written times with plain numeric times.
+        // Explicit meridiems require a full timestamp comparison.
+        if words
+            .iter()
+            .any(|w| matches!(w.to_ascii_lowercase().as_str(), "am" | "pm" | "a.m" | "p.m"))
+        {
+            return hints;
+        }
+        for (i, token) in words.iter().enumerate() {
+            if let Some((h, m)) = token.split_once(':') {
+                if h.len() <= 2 && m.len() == 2 && m.bytes().all(|b| b.is_ascii_digit()) {
+                    if let (Ok(h @ 0..=23), Ok(m @ 0..=59)) = (h.parse::<u16>(), m.parse::<u16>()) {
+                        hints.numeric.insert(h * 60 + m);
+                    }
+                }
+            } else if token.eq_ignore_ascii_case("at") {
+                if let Some(hour) = words.get(i + 1).and_then(|w| count_word(w)) {
+                    let minute = match words.get(i + 2).map(|s| s.to_ascii_lowercase()).as_deref() {
+                        Some("fifteen") => 15,
+                        Some("thirty") => 30,
+                        Some("forty-five") => 45,
+                        _ => continue,
+                    };
+                    hints.written.insert(u16::from(hour % 12) * 60 + minute);
+                }
+            }
+            if hints.numeric.len() + hints.written.len() >= 8 {
+                break;
+            }
+        }
+        hints
+    }
+
+    fn near_written(&self, other: &Self) -> bool {
+        self.numeric.iter().any(|time| {
+            other
+                .written
+                .iter()
+                .any(|reading| (time % 720).abs_diff(*reading) <= 15)
+        })
+    }
+}
+
 #[derive(Default)]
 pub struct Profile {
     links: ReviewLinks,
     repeated_title: bool,
+    competing_title: bool,
+    clocks: ClockHints,
+    quantities: BTreeSet<(u8, String)>,
     short_forms: BTreeSet<String>,
     numbers: BTreeSet<u16>,
     discovery: bool,
@@ -286,11 +360,22 @@ impl ConnectionScorer {
         // plural suffix and standalone numbers get a separate, local check.
         for node in &snapshot.nodes {
             let profile = scorer.entries.get_mut(&node.id).expect("indexed profile");
+            profile.clocks = ClockHints::extract(&node.description);
+            let mut count = None;
             for raw in node
                 .description
                 .split(|ch: char| !ch.is_alphanumeric())
                 .take(128)
             {
+                // Retain small written counts together with their unit even
+                // when the bare count is a stop word in the text index.
+                if let Some(n) = count {
+                    if let Some(unit) = index_term(raw) {
+                        profile.quantities.insert((n, unit));
+                    }
+                }
+                count = count_word(raw)
+                    .or_else(|| raw.parse::<u8>().ok().filter(|n| (1..=12).contains(n)));
                 if (2..=3).contains(&raw.len()) && !raw.starts_with('0') {
                     if let Ok(n) = raw.parse::<u16>() {
                         profile.numbers.insert(n);
@@ -314,6 +399,17 @@ impl ConnectionScorer {
             p.discovery = true;
             p.links = context.remove(id.as_str()).unwrap_or_default();
             p.repeated_title = titles.get(&p.title).is_some_and(|n| *n > 1);
+        }
+        // A namesake in an unrelated series should not inherit credit from
+        // a different record with that title tied to the dispute.
+        let connected: BTreeSet<_> = scorer
+            .entries
+            .values()
+            .filter(|p| p.repeated_title && !p.links.topics.is_empty())
+            .map(|p| p.title.clone())
+            .collect();
+        for p in scorer.entries.values_mut() {
+            p.competing_title = p.links.topics.is_empty() && connected.contains(&p.title);
         }
         // A series of near-identical catalogue entries can otherwise occupy
         // the queue on the strength of the same formula repeated dozens of times.
@@ -672,7 +768,7 @@ impl ConnectionScorer {
         let number =
             parallel_series && compatible_years && !left.numbers.is_disjoint(&right.numbers);
         if plural || number {
-            raw = raw.max(0.50);
+            raw = raw.max(if number { 0.64 } else { 0.50 });
         }
         if reviewable && quote_in_body && !title_collision {
             raw = raw.max(0.38);
@@ -717,12 +813,101 @@ impl ConnectionScorer {
         if incidental {
             raw = raw.min(0.40);
         }
+        // A separate use of the same title or alias in another collection
+        // should not receive credit for the participant's context.
+        let competing_title = left.discovery
+            && (left.competing_title || right.competing_title)
+            && !shared_identifier
+            && !same_topic
+            && !numbered_phrase
+            && !body_code
+            && !shared_citation
+            && (independent_body_terms < 2 || shared_name);
+        if competing_title {
+            raw = raw.min(0.30);
+        }
+        let series_match = reviewable
+            && shared_timeline
+            && !incidental
+            && !competing_title
+            && ((description_match && same_topic && (direct || !title_collision))
+                || (tag >= 0.12
+                    && !echo
+                    && (same_topic
+                        || compatible_years
+                        || (left.year.is_some() != right.year.is_some()))));
+        if series_match {
+            raw = raw.max(0.52);
+        }
+        let rare_tag = reviewable
+            && tag >= 0.15
+            && !shared_timeline
+            && (compatible_years || left.year.is_none() || right.year.is_none())
+            && !competing_title
+            && (has_testimony || !left.links.topics.is_empty() || !right.links.topics.is_empty());
+        if rare_tag {
+            raw = raw.max(0.38);
+        }
+        // Restrict a lone cross-field token without other context.
+        let lone_token = reviewable
+            && !same_topic
+            && !shared_timeline
+            && !has_testimony
+            && !linked_reference
+            && tag == 0.0
+            && phrase.0 == 0.0
+            && words[1].0 == 0.0
+            && independent_body_terms == 0
+            && !body_code
+            && context == 0.0;
+        if lone_token {
+            raw = raw.min(0.30);
+        }
+        let quantity = reviewable
+            && !competing_title
+            && (same_topic || has_testimony || shared_timeline)
+            && !left.quantities.is_disjoint(&right.quantities);
+        if quantity {
+            raw = raw.max(0.62);
+        }
+        // A tag echoed in the text plus a count or ordinal is not two
+        // independent signals for a connection across collections.
+        let tag_echo = reviewable
+            && !same_topic
+            && !shared_timeline
+            && !body_code
+            && !numbered_phrase
+            && shared_tag.is_some_and(|tag| {
+                words.iter().any(|(w, term)| *w > 0.0 && *term == tag)
+                    && words.iter().all(|(w, term)| {
+                        *w == 0.0
+                            || *term == tag
+                            || count_word(term).is_some()
+                            || matches!(*term, "first" | "second" | "third" | "fourth" | "fifth")
+                    })
+            });
+        if tag_echo && !quantity {
+            raw = raw.min(0.30);
+        }
+        let clock = reviewable
+            && !competing_title
+            && shared_timeline
+            && compatible_years
+            && (left.clocks.near_written(&right.clocks) || right.clocks.near_written(&left.clocks));
+        if clock {
+            raw = raw.max(0.61);
+        }
         let focused = !left
             .links
             .paired_disputes
             .is_disjoint(&right.links.paired_disputes);
+        // The reference connects distinct collections to one disputed subject.
         if linked_reference {
-            raw = raw.max(0.46);
+            raw = raw.max(if same_topic && !shared_timeline {
+                0.48
+            } else {
+                0.46
+            });
         }
         if competing {
             // A two-account dispute has a single comparison to review.
@@ -735,6 +920,28 @@ impl ConnectionScorer {
             0.75 + 0.25 * (1.0 - (-4.0 * (raw - 0.75)).exp())
         };
         let mut reasons = Vec::new();
+        if clock {
+            reasons
+                .push("possible clock readings within 15 minutes; verify date and AM or PM".into());
+        }
+        if quantity {
+            reasons.push("same count and following term in both descriptions".into());
+        }
+        if tag_echo && !quantity {
+            reasons.push("tag repeated in wording without independent support".into());
+        }
+        if lone_token && words[0].0 > 0.0 {
+            reasons.push("isolated term without supporting context".into());
+        }
+        if competing_title {
+            reasons.push("a different record with this title belongs to a dispute timeline".into());
+        }
+        if series_match {
+            reasons.push("corroborating context within a small curated timeline".into());
+        }
+        if rare_tag {
+            reasons.push("uncommon shared tag; verify the subject".into());
+        }
         if plural {
             reasons.push(
                 "possible singular and plural match across timelines linked to the dispute".into(),

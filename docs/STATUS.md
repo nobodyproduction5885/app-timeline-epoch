@@ -102,6 +102,31 @@ The first five slots returned 42 hits instead of 39, with nine false positives a
 
 The indexed development and audit suites returned 26/32 and 15/30 at twelve, previously 26 and 14. For the smaller twelve-record workloads, development slipped from 25 to 24 hits, audit rose from 14 to 16, and the reserve rose from 62 to 76. These exposed cases informed tuning. Independent acceptance remains open.
 
+### Recovering nine leads and reviewing unknown pairs
+
+Compare with the validation run at `0c9bc3d` using seed 43 and the same 120 positive and 243 negative labels. All comparisons here use exposed synthetic cases. Keep the original labels frozen. Use fresh collections for independent acceptance.
+
+Discovery uses small quantities with their following term, possible clock readings within 15 minutes in a shared timeline with compatible years, and corroboration from tags and related series. It discounts isolated word matches, repeated wording of a tag and unrelated namesakes of records in a dispute. These are reasons for review only. The eligibility floor remains 0.35.
+
+| Indexed validation | Before | After |
+| --- | ---: | ---: |
+| Hits in the first five slots | 42/60 | 46/60 |
+| Recall at twelve | 75/120 (62.5%) | 84/120 (70.0%) |
+| Precision among judged returns at twelve | 75/95 (78.9%) | 84/96 (87.5%) |
+| Known false positives | 20 | 12 |
+| Unjudged returns | 41 | 45 |
+
+All 75 earlier hits remained. Five gains had ranked below the first twelve and four had scored below the floor. Of the remaining 36 misses, six ranked outside the queue and 30 fell below the floor. With 45 unresolved returns, precision across all 141 returns could range from 59.6% to 91.5%. The smaller validation collections reached 79/120. Indexed development reached 26/32 and audit reached 17/30. Audit missed both targets.
+
+Use the **original** validation report to review the original 41 pairs. The revised queue retained 36 of them and introduced nine other unjudged pairs. Replace the paths below with the saved report and reviewer copies. Keep the outputs outside the checkout.
+
+```powershell
+node tools/qualification/research-judgments.mjs $baseline > $blankPacket
+node tools/qualification/research-judgments.mjs $baseline $firstReview $secondReview > $comparison
+```
+
+Give each independent reviewer only the blank packet. Each person or isolated reviewer fills in `relevant` and `reason` without consulting the scorer, labels, ranks, or the other review. The comparison checks the source digests and packet contents. It cannot verify reviewer independence. Record reviewer identities separately. Resolve null consensus entries with a third blinded review. Keep new judgments separate from the original benchmark.
+
 ## Test references
 
 - [`tools/tests/completion-contract.test.mjs`](../tools/tests/completion-contract.test.mjs)
