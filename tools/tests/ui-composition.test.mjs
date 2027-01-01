@@ -21,3 +21,28 @@ test("timeline membership labels use valid Unicode text", () => {
   const labels = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   assert.ok(!labels.includes("\uFFFD"));
 });
+
+test("enabled danger labels meet 4.5:1 contrast in the dark theme, including hover", () => {
+  const tokens = read("../../vendor/ui-tokens/dist/tokens.css");
+  const dark = tokens.match(/\[data-theme="dark"\]\s*\{([^}]+)\}/)?.[1];
+  assert.ok(dark);
+  const styles = read("../../src/styles.css");
+  assert.match(styles, /:root\[data-theme="dark"\] \.nw-button--danger\s*\{\s*color:\s*var\(--nw-color-text-inverse\);/);
+
+  function luminance(name) {
+    const hex = dark.match(new RegExp("--nw-color-" + name + ":\\s*#([0-9a-f]{6});", "i"))?.[1];
+    assert.ok(hex, name);
+    const [r, g, b] = hex.match(/../g).map((byte) => {
+      const channel = parseInt(byte, 16) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  const text = luminance("text-inverse");
+  for (const name of ["action-danger", "action-danger-hover"]) {
+    const background = luminance(name);
+    const ratio = (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
+    assert.ok(ratio >= 4.5, name + " contrast was " + ratio.toFixed(2));
+  }
+});
