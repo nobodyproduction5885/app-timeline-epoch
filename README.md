@@ -12,6 +12,8 @@ Start with [`examples/simple-events.json`](examples/simple-events.json).
 
 Compare the sample dates and identifiers before and after a portable export. Keep evidence references attached. Test any Windows bundle independently.
 
+Run `node tools/qualification/review.mjs` for a [generated archive and offline review](docs/STATUS.md#generate-a-review). It checks competing trails, ambiguous names, evidence, nested timelines and synthetic discovery samples.
+
 ## Scope and data
 
 Verify local packages before installation. Portable checks and Windows bundle checks cover different parts of the timeline workflow.

@@ -39,7 +39,11 @@ function parseArgs(argv) {
 }
 
 function findNode(dataset, selector) {
-  return dataset.nodes.find((node) => node.id === selector) ?? dataset.nodes.find((node) => node.title === selector) ?? null;
+  const byId = dataset.nodes.find((node) => node.id === selector);
+  if (byId) return byId;
+  const matches = dataset.nodes.filter((node) => node.title === selector);
+  if (matches.length > 1) throw new Error(`Ambiguous node title '${selector}'. Specify a node ID instead.`);
+  return matches[0] ?? null;
 }
 
 function allowed(claim, options) {
