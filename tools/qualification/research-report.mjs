@@ -31,7 +31,23 @@ function panel(run, nodes) {
     <h4>All eight expected leads</h4><ul>${leads}</ul></details>`;
 }
 
-export function researchPage({ totals, runs, seed }, archives) {
+function changes(baseline, totals) {
+  if (!baseline) return "";
+  const rows = totals.map(({ size, budget, micro }) => {
+    const prior = baseline.totals.find((row) => row.size === size && row.budget === budget).micro;
+    return `<tr><th>${size} / ${budget}</th><td>${prior.tp} &rarr; ${micro.tp}</td>
+      <td>${prior.fp} &rarr; ${micro.fp}</td><td>${prior.unjudged} &rarr; ${micro.unjudged}</td>
+      <td>${pct(prior.recall)} &rarr; ${pct(micro.recall)}</td>
+      <td>${pct(prior.precision)} &rarr; ${pct(micro.precision)}</td></tr>`;
+  });
+  return `<h2>Before and after</h2>
+    <p>The input files, seed, labels, score floor and queue limits match the saved baseline. Each row shows the baseline first.</p>
+    <div tabindex="0" role="region" aria-label="Baseline comparison"><table><thead><tr>
+    <th>Nodes / limit</th><th>Hits</th><th>False positives</th><th>Unjudged</th><th>Recall</th><th>Judged precision</th>
+    </tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+
+export function researchPage({ totals, runs, seed, baseline }, archives) {
   const indexed = totals.find((r) => r.size === 513 && r.budget === 12);
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -52,6 +68,7 @@ summary{cursor:pointer;font-weight:650;padding:.8em 0}li{margin-bottom:1em;overf
 <header>EPOCH / FICTIONAL ARCHIVES \u00b7 EDITION 1 \u00b7 SEED ${seed}</header>
 <h1>Which leads survive the noise?</h1>
 <p>Four research questions, each with eight relevant pairs. A lead is worth comparing even when the sources disagree. Relevance does not establish identity, influence or causation. A high score means a strong match under the scoring rules, even when records refer to different people or places.</p>
+${changes(baseline, totals)}
 <h2>Discovery results</h2>
 <p>Each case starts with 12 records. The second run adds 501 municipal records and switches to indexed discovery. Both the collection and the strategy change. The same 32 leads are measured twice.</p>
 <div tabindex="0" role="region" aria-label="Results by size and review budget"><table><thead><tr>

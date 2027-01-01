@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::{
+    discovery::{ReviewLinks, review_links},
     importer::{identity_keys, metadata_identity_keys},
-    model::EpochNode,
+    model::{EpochNode, WorkspaceSnapshot},
 };
 
 const STOP: &[&str] = &[
@@ -66,6 +67,9 @@ const CITATION: u8 = 32;
 
 #[derive(Default)]
 pub struct Profile {
+    links: ReviewLinks,
+    repeated_title: bool,
+    discovery: bool,
     terms: BTreeMap<String, u8>,
     tags: BTreeSet<String>,
     names: BTreeSet<String>,
@@ -268,6 +272,36 @@ impl ConnectionScorer {
         }
     }
 
+    pub fn for_discovery(snapshot: &WorkspaceSnapshot) -> Self {
+        let mut scorer = Self::new(snapshot.nodes.iter());
+        let mut titles = HashMap::new();
+        for p in scorer.entries.values() {
+            for name in &p.names {
+                *titles.entry(name.clone()).or_insert(0usize) += 1;
+            }
+        }
+        let mut context = review_links(snapshot);
+        for (id, p) in &mut scorer.entries {
+            p.discovery = true;
+            p.links = context.remove(id.as_str()).unwrap_or_default();
+            p.repeated_title = titles.get(&p.title).is_some_and(|n| *n > 1);
+        }
+        // A series of near-identical catalogue entries can otherwise occupy
+        // the queue on the strength of the same formula repeated dozens of times.
+        if snapshot.nodes.len() >= 128 {
+            for table in [
+                &mut scorer.word_weights,
+                &mut scorer.weights,
+                &mut scorer.tag_weights,
+            ] {
+                for weight in table.values_mut() {
+                    *weight *= (*weight / 0.65).min(1.0);
+                }
+            }
+        }
+        scorer
+    }
+
     pub fn score(&self, left: &EpochNode, right: &EpochNode) -> (f64, String) {
         self.compare(&self.entries[&left.id], &self.entries[&right.id])
     }
@@ -287,6 +321,8 @@ impl ConnectionScorer {
         let shared_citation = !left.citation.is_empty() && left.citation == right.citation;
         let ambiguous_name = shared_name && !shared_identifier;
         let mut independent_body_terms = 0;
+        let mut description_match = false;
+        let mut specific_body = false;
         let mut words = [(0.0, ""); 4];
         let mut phrase = (0.0, "");
         for (term, &a) in small {
@@ -306,6 +342,22 @@ impl ConnectionScorer {
             }
             if both_bodies && (a | b) & (NAME | PHRASE) == 0 && weight >= 0.4 {
                 independent_body_terms += 1;
+            }
+            if a & PHRASE == 0 && (a | b) & BODY != 0 && !both_names && weight >= 0.4 {
+                description_match = true;
+                // When a title has several possible owners, require a match
+                // independent of that title on the ambiguous side.
+                let (x, y) = if left.terms.len() <= right.terms.len() {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                let supports = |p: &Profile, flags: u8| {
+                    !p.repeated_title
+                        || !p.links.testimony.is_empty()
+                        || (flags & BODY != 0 && flags & NAME == 0)
+                };
+                specific_body |= supports(left, x) && supports(right, y);
             }
             let cross_citation =
                 (a | b) & CITATION != 0 && (a & (BODY | NAME) == 0 || b & (BODY | NAME) == 0);
@@ -347,6 +399,12 @@ impl ConnectionScorer {
                     words[i] = (value, term);
                 }
             }
+        }
+        // Repeated numbered series often match on a phrase and tag even
+        // when none of the individual terms distinguish the records.
+        let template = left.discovery && words[0].0 < 0.15 && !shared_identifier;
+        if template {
+            phrase.0 *= 0.25;
         }
         let lexical =
             words[0].0 + words[1].0 * 0.92 + words[2].0 * 0.72 + words[3].0 * 0.50 + phrase.0;
@@ -397,12 +455,139 @@ impl ConnectionScorer {
         if outside_span {
             raw *= 0.65;
         }
+        let shared_timeline = !left.links.timelines.is_disjoint(&right.links.timelines);
+        let competing = !left.links.disputes.is_disjoint(&right.links.disputes);
+        let quoted_term = |source: &Profile, target: &Profile| {
+            source
+                .links
+                .testimony
+                .iter()
+                .find(|term| {
+                    !source.terms.contains_key(*term)
+                        && target
+                            .terms
+                            .get(*term)
+                            .is_some_and(|flags| flags & (NAME | BODY) != 0)
+                        && self.weights.get(*term).is_some_and(|weight| *weight >= 0.5)
+                })
+                .cloned()
+        };
+        let quote = [quoted_term(left, right), quoted_term(right, left)]
+            .into_iter()
+            .flatten()
+            .min();
+        let linked_reference = !left.links.disputes.is_disjoint(&right.links.references)
+            || !right.links.disputes.is_disjoint(&left.links.references);
+        let has_testimony = !left.links.testimony.is_empty() || !right.links.testimony.is_empty();
+        let title_collision = !shared_identifier
+            && ((left.repeated_title && left.links.testimony.is_empty())
+                || (right.repeated_title && right.links.testimony.is_empty()))
+            && independent_body_terms < 2
+            && !(specific_body
+                && (tag > 0.0
+                    || (shared_timeline && (words[0].0 >= 0.5 || independent_body_terms > 0))));
+        // A narrow, explicitly curated collection can warn about distant
+        // matches to an undated member. Never assign a date to that record.
+        let separated = |a: &Profile, b: &Profile| {
+            let Some(start) = b.year else { return false };
+            let end = b.end.unwrap_or(start);
+            if let Some(year) = a.year {
+                year > end.saturating_add(40) || start > a.end.unwrap_or(year).saturating_add(40)
+            } else {
+                !a.links.periods.is_empty()
+                    && a.links.periods.iter().all(|&(lo, hi)| {
+                        lo > end.saturating_add(40) || start > hi.saturating_add(40)
+                    })
+            }
+        };
+        let distant = left.discovery
+            && !shared_identifier
+            && independent_body_terms < 2
+            && (separated(left, right) || separated(right, left));
+        let catalogue_only =
+            left.discovery && shared_citation && !shared_name && !shared_identifier;
+        // These are review priorities, not probabilities or claim confidence.
+        // Avoid compounding lexical bonuses in ambiguous cases. A graph
+        // connection to a documented dispute can still warrant comparison.
+        if title_collision || distant || catalogue_only {
+            raw = raw.min(0.30);
+        } else {
+            if shared_timeline && description_match && !ambiguous_name {
+                raw += 0.12;
+            }
+            if shared_timeline
+                && tag > 0.0
+                && (lexical > 0.0 || compatible_years)
+                && !ambiguous_name
+            {
+                raw += 0.30;
+            }
+            if tag > 0.0 && (compatible_years || phrase.0 > 0.0) && !ambiguous_name && has_testimony
+            {
+                raw += 0.30;
+            }
+            if left.discovery && shared_name && shared_citation && phrase.0 > 0.0 && tag > 0.0 {
+                raw += 0.32;
+            }
+            if description_match && compatible_years && has_testimony {
+                raw += 0.09;
+            }
+            if !compatible_years
+                && description_match
+                && tag > 0.0
+                && !ambiguous_name
+                && (left.year.is_none() || right.year.is_none())
+                && has_testimony
+            {
+                raw += 0.16;
+            }
+            if quote.is_some() {
+                raw += 0.34;
+            }
+        }
+        if linked_reference {
+            raw = raw.max(0.46);
+        }
+        if competing {
+            raw = raw.max(0.68);
+        }
         let score = if raw <= 0.75 {
             raw
         } else {
             0.75 + 0.25 * (1.0 - (-4.0 * (raw - 0.75)).exp())
         };
         let mut reasons = Vec::new();
+        if template && phrase.0 > 0.0 {
+            reasons.push("recurring phrase discounted without distinctive terms".into());
+        }
+        if competing {
+            reasons.push("compare disputed accounts with evidence about a common record".into());
+        }
+        if linked_reference {
+            reasons.push("reference to the subject of a documented dispute".into());
+        }
+        if distant {
+            reasons.push("distant dates or timeline context; check the period".into());
+        }
+        if let Some(term) = quote {
+            reasons.push(format!(
+                "term '{term}' occurs in a linked evidence quotation and the other record"
+            ));
+        }
+        if has_testimony
+            && !title_collision
+            && !distant
+            && !catalogue_only
+            && (description_match || tag > 0.0)
+        {
+            reasons.push("linked claim includes quoted evidence; verify its relevance".into());
+        }
+        if shared_timeline {
+            reasons.push("direct members of the same small timeline".into());
+        }
+        if title_collision {
+            reasons.push("title reused elsewhere; wording may refer to another record".into());
+        }
         if phrase.0 > 0.0 {
             reasons.push(format!("Shared phrase or identifier “{}”", phrase.1));
         }

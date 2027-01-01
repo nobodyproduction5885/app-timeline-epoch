@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cases, protocol, researchCase } from "../qualification/research-cases.mjs";
-import { measure, summarize } from "../qualification/research-measure.mjs";
+import { measure, summarize, compareResearch } from "../qualification/research-measure.mjs";
 import { researchPage } from "../qualification/research-report.mjs";
 
 test("each research question has conflicting attributed accounts, controls and unlabeled scorer inputs", () => {
@@ -78,4 +78,24 @@ test("unknown returns never fabricate precision or a passing outcome", () => {
   assert.equal(run.byBudget[12].recall, 0);
   assert.equal(run.byBudget[12].unjudged, 1);
   assert.ok(summarize(protocol.sizes.map((size) => ({ ...run, size }))).every((row) => !row.targetMet));
+});
+
+test("comparison requires unchanged inputs, judgments, counts and protocol", () => {
+  const { data, output } = mock();
+  const runs = protocol.sizes.map((size) => ({ ...measure(data, output), size, id: "canal", inputSha256: "abc" }));
+  const source = { "research-cases.mjs": "cases", "discovery-metrics.mjs": "metrics" };
+  const current = { runs, totals: summarize(runs), protocol, seed: 43, source };
+  assert.deepEqual(compareResearch(structuredClone(current), current), current.totals);
+  for (const mutate of [
+    (r) => { r.seed++; },
+    (r) => { r.runs[0].inputSha256 = "other"; },
+    (r) => { r.source["research-cases.mjs"] = "other"; },
+    (r) => { r.runs[0].review[0].judgment = "unjudged"; },
+    (r) => { r.protocol.threshold = 0.1; },
+    (r) => { r.totals[0].micro.tp++; },
+  ]) {
+    const before = structuredClone(current);
+    mutate(before);
+    assert.throws(() => compareResearch(before, current));
+  }
 });

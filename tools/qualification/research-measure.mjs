@@ -79,3 +79,31 @@ export function summarize(runs) {
     return { size, budget, ...totals, targetMet, misses };
   }));
 }
+
+// Recompute the reference rates from the case rows. A different seed, label
+// source or input cannot serve as a before/after comparison.
+export function compareResearch(before, current) {
+  assert.equal(before.seed, current.seed, "Baseline seed changed");
+  assert.deepEqual(before.protocol, current.protocol, "Evaluation settings changed");
+  for (const source of ["research-cases.mjs", "discovery-metrics.mjs"]) {
+    assert.ok(current.source[source] && before.source[source] === current.source[source], "Labels or metrics changed");
+  }
+  assert.equal(before.runs.length, current.runs.length, "Workloads changed");
+  for (const run of current.runs) {
+    const prior = before.runs.find((r) => r.size === run.size && r.id === run.id);
+    assert.ok(prior && prior.inputSha256 === run.inputSha256, "Baseline input changed");
+    assert.deepEqual(prior.leads.map((r) => key(r.pair)), run.leads.map((r) => key(r.pair)), "Known leads changed");
+    for (const budget of protocol.budgets) {
+      const ranked = prior.review.slice(0, budget);
+      const counts = prior.byBudget[budget];
+      for (const [field, name] of [["tp", "hit"], ["fp", "false positive"], ["unjudged", "unjudged"]]) {
+        assert.equal(counts[field], ranked.filter((r) => r.judgment === name).length, "Baseline ranks disagree");
+      }
+      assert.equal(counts.positives, run.byBudget[budget].positives);
+      assert.equal(counts.negatives, run.byBudget[budget].negatives);
+    }
+  }
+  const totals = summarize(before.runs);
+  assert.deepEqual(totals, before.totals, "Baseline totals disagree");
+  return totals;
+}

@@ -32,8 +32,11 @@ const ids = (records) => records.map((record) => record.id);
 
 async function main() {
   const { values } = parseArgs({ options: {
-    seed: { type: "string", default: "42" }, out: { type: "string" }, research: { type: "boolean" },
+    seed: { type: "string", default: "42" }, out: { type: "string" }, research: { type: "boolean" }, compare: { type: "string" },
   } });
+  if (values.compare !== undefined && (!values.research || !values.compare)) {
+    throw new Error("--compare requires --research and a saved research.json file");
+  }
   const seed = Number(values.seed);
   if (!/^(0|[1-9]\d*)$/.test(values.seed) || seed > 4294967295) throw new Error("Expected --seed 0..4294967295");
   const parent = await realpath(values.out ?? tmpdir());
@@ -47,7 +50,7 @@ async function main() {
   const save = (name, data) => write(name, serialize(data));
   if (values.research) {
     const { researchReview } = await import("./research.mjs");
-    const summary = await researchReview({ seed, write, save });
+    const summary = await researchReview({ seed, write, save, compare: values.compare });
     for (const row of summary.totals) {
       console.log(row.size, "budget", row.budget, "hits", row.micro.tp, "false positives", row.micro.fp,
         "unjudged", row.micro.unjudged, row.targetMet ? "targets met" : "targets missed");

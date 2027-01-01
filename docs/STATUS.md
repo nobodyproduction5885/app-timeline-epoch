@@ -46,6 +46,14 @@ The [fictional cases and labels](../tools/qualification/research-cases.mjs) were
 - Repeat each question with 501 municipal records added. This changes both the corpus and the candidate strategy. Do not pool the repeated leads as new examples. Pairs involving the additional records remain unjudged.
 - Score the first 5 and 12 eligible results per collection with the same 0.35 floor. Recall divides hits by known leads. Judged precision excludes unjudged returns. Lower and upper bounds count every unjudged return as incorrect or correct. The report also gives candidate recall, F1, reviews per hit and contributor counts. The development targets are 70% recall and 75% judged precision.
 
+### Compare a saved run
+
+Add `--compare <path-to-research.json>` to a research run with the same seed. The before-and-after table reports hits, false positives, unjudged results, recall and judged precision for both budgets. Comparison checks the input digests, labels, metric definitions, protocol and aggregate counts. Keep the entire baseline folder for independent review. Changes to the scenario generator require a new baseline.
+
+Discovery uses small direct timelines, references, claims with disputed evidence and terms from source quotations as review context. A nearby date or common phrase does not establish identity. For undated members of tightly dated collections the context can discount a distant match without assigning the record a date. Explicit group expansion is limited to 24 records. A repeated quotation cannot evict a text match from the index. Import reconciliation still uses the original node-only scoring path. Suggestions stay pending and neutral until reviewed.
+
+The four synthetic archives were used during development. Results measure this diagnostic only. Treat each queue limit separately and examine precision bounds before interpreting an improvement.
+
 ## Test references
 
 - [`tools/tests/completion-contract.test.mjs`](../tools/tests/completion-contract.test.mjs)

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cases, protocol, researchCase } from "./research-cases.mjs";
-import { measure, summarize } from "./research-measure.mjs";
+import { measure, summarize, compareResearch } from "./research-measure.mjs";
 import { researchPage } from "./research-report.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -17,7 +17,7 @@ const run = (file, args, input) => {
   return child.stdout;
 };
 
-export async function researchReview({ seed, write, save }) {
+export async function researchReview({ seed, write, save, compare }) {
   const args = ["build", "--offline", "--locked", "--manifest-path", "research-probe/Cargo.toml", "--message-format=json"];
   const messages = run("cargo", args).trim().split(/\r?\n/).map((line) => JSON.parse(line));
   const artifact = messages.find((m) => m.reason === "compiler-artifact" && m.target.name === "epoch-research-probe" && m.executable);
@@ -55,6 +55,10 @@ export async function researchReview({ seed, write, save }) {
     }
   }
   const summary = { protocol, seed, source, toolchain, runs, totals: summarize(runs) };
+  if (compare) {
+    const prior = await readFile(compare);
+    summary.baseline = { sha256: hash(prior), totals: compareResearch(JSON.parse(prior), summary) };
+  }
   await save("research.json", summary);
   await write("research.html", researchPage(summary, archives));
   return summary;

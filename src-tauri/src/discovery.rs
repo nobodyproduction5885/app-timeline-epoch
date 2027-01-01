@@ -83,6 +83,107 @@ fn add_bucket(map: &mut HashMap<String, Vec<usize>>, key: String, ordinal: usize
     }
 }
 
+// Discovery-only context. Never use a review lead for identity reconciliation.
+const REVIEW_GROUP_CAP: usize = 24;
+
+#[derive(Default)]
+pub(crate) struct ReviewLinks {
+    pub timelines: BTreeSet<usize>,
+    pub disputes: BTreeSet<usize>,
+    pub references: BTreeSet<usize>,
+    pub periods: Vec<(i32, i32)>,
+    pub testimony: BTreeSet<String>,
+}
+
+pub(crate) fn review_links(snapshot: &WorkspaceSnapshot) -> HashMap<&str, ReviewLinks> {
+    let mut links: HashMap<&str, ReviewLinks> = HashMap::new();
+    let years: HashMap<_, _> = snapshot
+        .nodes
+        .iter()
+        .filter_map(|n| {
+            n.year_start
+                .map(|start| (&n.id, (start, n.year_end.unwrap_or(start))))
+        })
+        .collect();
+    for (i, timeline) in snapshot.timelines.iter().enumerate() {
+        // No recursive expansion or broad dynamic tag groups. Direct co-membership
+        // is context for comparison, never evidence that two records agree.
+        if (2..=REVIEW_GROUP_CAP).contains(&timeline.node_ids.len()) {
+            let dated: Vec<_> = timeline
+                .node_ids
+                .iter()
+                .filter_map(|id| years.get(id))
+                .collect();
+            let period = if dated.len() >= 3 {
+                let start = dated.iter().map(|r| r.0).min().unwrap();
+                let end = dated.iter().map(|r| r.1).max().unwrap();
+                (end.saturating_sub(start) <= 5).then_some((start, end))
+            } else {
+                None
+            };
+            for id in &timeline.node_ids {
+                let link = links.entry(id).or_default();
+                link.timelines.insert(i);
+                if !years.contains_key(id) {
+                    link.periods.extend(period);
+                }
+            }
+        }
+    }
+    let mut accounts: HashMap<&str, BTreeSet<&str>> = HashMap::new();
+    let mut references: HashMap<&str, BTreeSet<&str>> = HashMap::new();
+    for c in &snapshot.claims {
+        if c.status != "rejected" && c.relation == "references" {
+            references
+                .entry(&c.object_id)
+                .or_default()
+                .insert(&c.subject_id);
+        }
+        if c.status == "rejected" || c.evidence.is_empty() {
+            continue;
+        }
+        if c.status == "disputed" {
+            for (anchor, other) in [(&c.subject_id, &c.object_id), (&c.object_id, &c.subject_id)] {
+                accounts.entry(anchor).or_default().insert(other);
+            }
+        }
+        // Bound the amount of source text indexed per record. Keep a stable
+        // lexical subset even when claim or evidence order changes.
+        for quote in c.evidence.iter().filter_map(|e| e.quote.as_deref()) {
+            for token in quote
+                .split(|ch: char| !ch.is_alphanumeric())
+                .take(128)
+                .filter_map(crate::scoring::index_term)
+            {
+                for id in [&c.subject_id, &c.object_id] {
+                    let terms = &mut links.entry(id).or_default().testimony;
+                    terms.insert(token.clone());
+                    if terms.len() > 64 {
+                        terms.pop_last();
+                    }
+                }
+            }
+        }
+    }
+    for (i, (anchor, peers)) in accounts.iter().enumerate() {
+        let sources = references.get(anchor);
+        if peers.len() + sources.map_or(0, BTreeSet::len) > REVIEW_GROUP_CAP {
+            continue;
+        }
+        if let Some(sources) = sources {
+            for source in sources {
+                links.entry(source).or_default().references.insert(i);
+            }
+        }
+        if peers.len() >= 2 || sources.is_some() {
+            for peer in peers {
+                links.entry(peer).or_default().disputes.insert(i);
+            }
+        }
+    }
+    links
+}
+
 pub fn generate_candidate_pairs(
     snapshot: &WorkspaceSnapshot,
     options: DiscoveryIndexOptions,
@@ -110,9 +211,12 @@ pub fn generate_candidate_pairs(
         };
     }
 
+    let context = review_links(snapshot);
+    let mut groups = HashMap::new();
     let mut identity_buckets = HashMap::new();
     let mut tag_buckets = HashMap::new();
     let mut term_buckets = HashMap::new();
+    let mut quote_buckets = HashMap::new();
     let mut nodes: Vec<_> = snapshot.nodes.iter().collect();
     nodes.sort_unstable_by(|a, b| a.id.cmp(&b.id));
     for (ordinal, node) in nodes.iter().enumerate() {
@@ -137,13 +241,25 @@ pub fn generate_candidate_pairs(
         if let Some(citation) = node.metadata.get("citation").and_then(|v| v.as_str()) {
             indexed_terms.extend(terms(citation, ""));
         }
+        if let Some(links) = context.get(node.id.as_str()) {
+            for token in &links.testimony {
+                add_bucket(&mut quote_buckets, token.clone(), ordinal);
+            }
+            for group in &links.timelines {
+                add_bucket(&mut groups, format!("timeline:{group}"), ordinal);
+            }
+            for group in links.disputes.union(&links.references) {
+                add_bucket(&mut groups, format!("dispute:{group}"), ordinal);
+            }
+        }
         for term in indexed_terms {
             add_bucket(&mut term_buckets, term, ordinal);
         }
     }
 
     let mut pairs = BTreeSet::new();
-    let mut skipped_high_frequency_buckets = 0;
+    let mut skipped_high_frequency_buckets =
+        emit_bucket_pairs(groups, REVIEW_GROUP_CAP, &mut pairs);
     skipped_high_frequency_buckets += emit_bucket_pairs(
         identity_buckets,
         options.identity_bucket_cap.max(options.tag_bucket_cap),
@@ -151,6 +267,24 @@ pub fn generate_candidate_pairs(
     );
     skipped_high_frequency_buckets +=
         emit_bucket_pairs(tag_buckets, options.tag_bucket_cap, &mut pairs);
+    // Join quotations to record text separately. Repeated quotations must
+    // never evict an existing text bucket or link two sources by quotation alone.
+    for (term, sources) in quote_buckets {
+        let Some(records) = term_buckets.get(&term) else {
+            continue;
+        };
+        if sources.len() > options.term_bucket_cap || records.len() > options.term_bucket_cap {
+            skipped_high_frequency_buckets += 1;
+            continue;
+        }
+        for &source in &sources {
+            for &record in records {
+                if source != record {
+                    pairs.insert((source.min(record), source.max(record)));
+                }
+            }
+        }
+    }
     skipped_high_frequency_buckets +=
         emit_bucket_pairs(term_buckets, options.term_bucket_cap, &mut pairs);
 
@@ -402,5 +536,221 @@ mod benchmark_tests {
             expected_pairs.len(),
             "indexed discovery dropped a known-good Zero → Computing reference relationship"
         );
+    }
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    use crate::model::{Claim, EpochNode, Evidence, Timeline};
+    use crate::scoring::ConnectionScorer;
+    use serde_json::json;
+
+    fn record(id: &str, title: &str, description: &str) -> EpochNode {
+        EpochNode {
+            id: id.into(),
+            title: title.into(),
+            description: description.into(),
+            kind: "artifact".into(),
+            year_start: None,
+            year_end: None,
+            date_start: None,
+            date_end: None,
+            temporal_precision: "unknown".into(),
+            temporal_certainty: 0.0,
+            tags: vec![],
+            aliases: vec![],
+            metadata: json!({}),
+            created_at: "2000-01-01T00:00:00Z".into(),
+            updated_at: "2000-01-01T00:00:00Z".into(),
+        }
+    }
+
+    fn account(id: &str, subject: &str, quote: &str) -> Claim {
+        Claim {
+            id: id.into(),
+            subject_id: subject.into(),
+            object_id: "meeting".into(),
+            relation: "associated_with".into(),
+            status: "disputed".into(),
+            provenance: "source_asserted".into(),
+            summary: quote.into(),
+            metadata: json!({}),
+            confidence: 0.5,
+            created_at: "2000-01-01T00:00:00Z".into(),
+            evidence: vec![Evidence {
+                id: format!("{id}-source"),
+                claim_id: id.into(),
+                kind: "document".into(),
+                label: "Test source".into(),
+                url: None,
+                citation: None,
+                quote: Some(quote.into()),
+                source_date: None,
+                confidence: 0.6,
+                metadata: json!({}),
+            }],
+        }
+    }
+
+    fn archive() -> WorkspaceSnapshot {
+        WorkspaceSnapshot {
+            nodes: vec![
+                record("a", "Dispatch", "Supplies arrived intact"),
+                record("b", "Minutes", "Porters reported damage"),
+                record("meeting", "Inquiry", ""),
+                record("c", "Stock count", "Porcelain"),
+            ],
+            claims: vec![
+                account("first", "a", "Porcelain"),
+                account("second", "b", "Crates"),
+            ],
+            ..Default::default()
+        }
+    }
+
+    fn indexed(s: &WorkspaceSnapshot) -> Vec<(String, String)> {
+        generate_candidate_pairs(
+            s,
+            DiscoveryIndexOptions {
+                exhaustive_limit: 0,
+                chronological_neighbors: 0,
+                ..Default::default()
+            },
+        )
+        .pairs
+    }
+
+    #[test]
+    fn disputed_accounts_are_comparable_without_asserting_agreement() {
+        let mut s = archive();
+        let before = serde_json::to_value(&s).unwrap();
+        let pairs = indexed(&s);
+        assert!(pairs.contains(&pair_key("a", "b")));
+        let scorer = ConnectionScorer::for_discovery(&s);
+        let score = scorer.score(&s.nodes[0], &s.nodes[1]);
+        assert!(score.0 >= 0.35 && score.1.contains("disputed"));
+        assert_eq!(score, scorer.score(&s.nodes[1], &s.nodes[0]));
+        assert_eq!(before, serde_json::to_value(&s).unwrap());
+        s.claims.reverse();
+        s.nodes.reverse();
+        assert_eq!(pairs, indexed(&s));
+        assert_eq!(
+            score,
+            ConnectionScorer::for_discovery(&s).score(&s.nodes[3], &s.nodes[2])
+        );
+    }
+
+    #[test]
+    fn quotation_bridges_different_terms_and_rejection_removes_it() {
+        let mut s = archive();
+        s.nodes[0].tags.push("fragile".into());
+        s.nodes[3].tags.push("fragile".into());
+        let score = ConnectionScorer::for_discovery(&s).score(&s.nodes[0], &s.nodes[3]);
+        assert!(score.0 >= 0.35 && score.1.contains("porcelain"));
+        s.nodes[0].tags.clear();
+        s.nodes[3].tags.clear();
+        assert!(indexed(&s).contains(&pair_key("a", "c")));
+        assert!(
+            ConnectionScorer::new(s.nodes.iter())
+                .score(&s.nodes[0], &s.nodes[3])
+                .0
+                < 0.35
+        );
+        s.claims[0].status = "rejected".into();
+        assert!(!indexed(&s).contains(&pair_key("a", "c")));
+        assert!(!indexed(&s).contains(&pair_key("a", "b")));
+        assert!(
+            ConnectionScorer::for_discovery(&s)
+                .score(&s.nodes[0], &s.nodes[3])
+                .0
+                < 0.35
+        );
+    }
+
+    #[test]
+    fn references_can_surface_but_large_dispute_groups_do_not_expand() {
+        let mut s = archive();
+        s.claims[1].relation = "references".into();
+        s.claims[1].status = "supported".into();
+        let result = ConnectionScorer::for_discovery(&s).score(&s.nodes[0], &s.nodes[1]);
+        assert!(result.0 >= 0.35 && result.1.contains("reference"));
+        for i in 0..REVIEW_GROUP_CAP {
+            let id = format!("witness{i}");
+            s.nodes.push(record(&id, &id, ""));
+            s.claims.push(account(&id, &id, ""));
+        }
+        assert!(!indexed(&s).contains(&pair_key("a", "b")));
+    }
+
+    #[test]
+    fn undated_members_keep_their_dates_unknown_and_external_ids_still_work() {
+        let mut s = archive();
+        s.claims.clear();
+        for n in &mut s.nodes[1..] {
+            n.year_start = Some(1730);
+        }
+        s.nodes[0].description = "Ferryman at the causeway".into();
+        s.nodes.push(record("late", "Ferry service", "Ferryman"));
+        s.nodes[4].year_start = Some(1910);
+        s.timelines.push(Timeline {
+            id: "early".into(),
+            title: "Early notes".into(),
+            description: String::new(),
+            node_ids: s.nodes[..4].iter().map(|n| n.id.clone()).collect(),
+            timeline_ids: vec![],
+            query_tags: vec![],
+            featured: false,
+            created_at: String::new(),
+            updated_at: String::new(),
+        });
+        let result = ConnectionScorer::for_discovery(&s).score(&s.nodes[0], &s.nodes[4]);
+        assert!(result.0 < 0.35 && result.1.contains("period"));
+        assert_eq!(s.nodes[0].year_start, None);
+        assert!(indexed(&s).contains(&pair_key("a", "b")));
+        s.nodes[0].metadata = json!({"doi":"10.1234/Test"});
+        s.nodes[4].metadata = json!({"doi":"10.1234/test"});
+        assert!(
+            ConnectionScorer::for_discovery(&s)
+                .score(&s.nodes[0], &s.nodes[4])
+                .0
+                >= 0.7
+        );
+    }
+
+    #[test]
+    fn repeated_titles_need_independent_support() {
+        let mut s = archive();
+        s.claims.clear();
+        s.nodes[0].title = "Gilded mirror".into();
+        s.nodes[1].title = "Gilded mirror".into();
+        s.nodes[3].description = "Gilded mirror".into();
+        let result = ConnectionScorer::for_discovery(&s).score(&s.nodes[0], &s.nodes[3]);
+        assert!(result.0 < 0.35 && result.1.contains("title reused"));
+        s.nodes[0].description = "Fractured silver backing".into();
+        s.nodes[3].description = "Fractured silver backing".into();
+        let scorer = ConnectionScorer::for_discovery(&s);
+        let strong = scorer.score(&s.nodes[0], &s.nodes[3]);
+        assert!(strong.0 >= 0.35);
+        assert_eq!(strong, scorer.score(&s.nodes[3], &s.nodes[0]));
+    }
+
+    #[test]
+    fn quote_frequency_cannot_evict_a_text_pair_or_create_self_links() {
+        let mut s = archive();
+        s.nodes.push(record("d", "Invoice", "Porcelain"));
+        s.claims.push(account("third", "b", "Porcelain"));
+        let generated = generate_candidate_pairs(
+            &s,
+            DiscoveryIndexOptions {
+                exhaustive_limit: 0,
+                term_bucket_cap: 2,
+                chronological_neighbors: 0,
+                ..Default::default()
+            },
+        );
+        assert!(generated.pairs.contains(&pair_key("c", "d")));
+        assert!(!generated.pairs.contains(&pair_key("a", "c")));
+        assert!(indexed(&s).iter().all(|(a, b)| a != b));
     }
 }

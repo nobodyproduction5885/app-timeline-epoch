@@ -69,7 +69,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let generated = discovery::generate_candidate_pairs(&snapshot, Default::default());
-    let scorer = scoring::ConnectionScorer::new(snapshot.nodes.iter());
+    let scorer = scoring::ConnectionScorer::for_discovery(&snapshot);
     let mut rows = Vec::new();
     for (a, b) in &generated.pairs {
         if excluded.contains(&key(a, b)) {
