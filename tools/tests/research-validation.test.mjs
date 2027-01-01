@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { traceLeads } from "../qualification/research.mjs";
 import { validationCase } from "../qualification/research-validation.mjs";
 import { compareResearch, measure, summarize } from "../qualification/research-measure.mjs";
 
@@ -60,4 +61,23 @@ test("the reserve replay rejects swapped labels, material or evaluator", () => {
     edit(prior);
     assert.throws(() => compareResearch(prior, current), /changed/);
   }
+});
+
+test("compare tracks every missed lead through generation, scoring and the queue", () => {
+  const data = validationCase(reserved[0], 513, 43);
+  const run = (scores) => ({ id: "case", size: 513, ...measure(data, {
+    strategy: "indexed", generated: scores.length,
+    rows: scores.map((score, i) => ({ pair: data.labels.positives[i].pair, score })),
+  }) });
+  const before = { runs: [run([0.7, 0.34])] };
+  const current = { protocol: { threshold: 0.35 }, runs: [run([0.6, 0.35, 0.2])] };
+  assert.deepEqual(traceLeads(before, current), [
+    { size: 513, from: "found", to: "found", count: 1 },
+    { size: 513, from: "below floor", to: "found", count: 1 },
+    { size: 513, from: "not generated", to: "below floor", count: 1 },
+    { size: 513, from: "not generated", to: "not generated", count: 7 },
+  ]);
+  assert.deepEqual(current.runs[0].leads[1].previous, { outcome: "below floor", score: 0.34, rank: null });
+  before.runs[0].leads[1].outcome = "not generated";
+  assert.throws(() => traceLeads(before, current), /outcome disagrees/);
 });

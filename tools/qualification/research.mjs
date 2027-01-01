@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -17,6 +18,36 @@ const run = (file, args, input) => {
   if (child.status !== 0) throw new Error((child.stderr || child.stdout).slice(-2000));
   return child.stdout;
 };
+
+// Called after compareResearch has matched every input and ordered pair.
+export function traceLeads(before, current) {
+  const transitions = [];
+  for (const run of current.runs) {
+    const prior = before.runs.find((r) => r.id === run.id && r.size === run.size);
+    const stages = run.leads.map((lead, i) => {
+      const { score, rank, outcome } = prior.leads[i];
+      assert.ok(score === null || (Number.isFinite(score) && score >= 0 && score <= 1));
+      const eligible = score !== null && score >= current.protocol.threshold;
+      assert.ok(eligible ? Number.isSafeInteger(rank) && rank > 0 && rank <= prior.eligible : rank === null);
+      assert.equal(outcome, score === null ? "not generated" : !eligible ? "below floor" :
+        rank > 12 ? "outside top 12" : "found", "Baseline lead outcome disagrees");
+      if (outcome === "found") {
+        const row = prior.review[rank - 1];
+        assert.equal(row?.judgment, "hit");
+        assert.deepEqual([...row.pair].sort(), [...lead.pair].sort());
+        assert.equal(row.score, score);
+      }
+      lead.previous = { outcome, score, rank };
+      return { from: outcome, to: lead.outcome };
+    });
+    for (const { from, to } of stages) {
+      const existing = transitions.find((t) => t.size === run.size && t.from === from && t.to === to);
+      if (existing) existing.count++;
+      else transitions.push({ size: run.size, from, to, count: 1 });
+    }
+  }
+  return transitions;
+}
 
 export async function researchReview({ seed, suite = "development", write, save, compare }) {
   const args = ["build", "--release", "--offline", "--locked", "--manifest-path", "research-probe/Cargo.toml", "--message-format=json"];
@@ -77,7 +108,9 @@ export async function researchReview({ seed, suite = "development", write, save,
   const summary = { protocol, seed, source, toolchain, runs, totals: summarize(runs) };
   if (compare) {
     const prior = await readFile(compare);
-    summary.baseline = { sha256: hash(prior), totals: compareResearch(JSON.parse(prior), summary) };
+    const before = JSON.parse(prior);
+    summary.baseline = { sha256: hash(prior), totals: compareResearch(before, summary),
+      transitions: traceLeads(before, summary) };
   }
   await save("research.json", summary);
   await write("research.html", researchPage(summary, archives));

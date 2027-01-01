@@ -89,6 +89,8 @@ const REVIEW_GROUP_CAP: usize = 24;
 #[derive(Default)]
 pub(crate) struct ReviewLinks {
     pub timelines: BTreeSet<usize>,
+    pub topics: BTreeSet<usize>,
+    pub anchors: BTreeSet<usize>,
     pub disputes: BTreeSet<usize>,
     pub paired_disputes: BTreeSet<usize>,
     pub references: BTreeSet<usize>,
@@ -177,12 +179,40 @@ pub(crate) fn review_links(snapshot: &WorkspaceSnapshot) -> HashMap<&str, Review
             }
         }
         if peers.len() >= 2 || sources.is_some() {
+            links.entry(anchor).or_default().anchors.insert(i);
             for peer in peers {
                 let link = links.entry(peer).or_default();
                 link.disputes.insert(i);
                 if peers.len() == 2 {
                     link.paired_disputes.insert(i);
                 }
+            }
+        }
+    }
+    // Propagate context one step only. A direct account or reference
+    // connects its small timeline to the dispute. Never expand nested views
+    // or infer additional claims. Keep only a bounded set per timeline.
+    for timeline in &snapshot.timelines {
+        if !(2..=REVIEW_GROUP_CAP).contains(&timeline.node_ids.len()) {
+            continue;
+        }
+        let mut topics = BTreeSet::new();
+        for id in &timeline.node_ids {
+            let link = &links[id.as_str()];
+            topics.extend(
+                link.disputes
+                    .union(&link.references)
+                    .take(REVIEW_GROUP_CAP + 1)
+                    .copied(),
+            );
+            if topics.len() > REVIEW_GROUP_CAP {
+                break;
+            }
+        }
+        if !topics.is_empty() && topics.len() <= REVIEW_GROUP_CAP {
+            for id in &timeline.node_ids {
+                let link = links.get_mut(id.as_str()).unwrap();
+                link.topics.extend(&topics);
             }
         }
     }
@@ -218,6 +248,10 @@ pub fn generate_candidate_pairs(
 
     let context = review_links(snapshot);
     let mut groups = HashMap::new();
+    // A large import can push rare kinds apart in chronological order.
+    // Keep a small minority kind searchable across dates and timelines,
+    // including undated records. Membership never contributes to the score.
+    let mut kinds = HashMap::new();
     let mut identity_buckets = HashMap::new();
     let mut tag_buckets = HashMap::new();
     let mut term_buckets = HashMap::new();
@@ -225,6 +259,7 @@ pub fn generate_candidate_pairs(
     let mut nodes: Vec<_> = snapshot.nodes.iter().collect();
     nodes.sort_unstable_by(|a, b| a.id.cmp(&b.id));
     for (ordinal, node) in nodes.iter().enumerate() {
+        add_bucket(&mut kinds, node.kind.clone(), ordinal);
         for key in identity_keys(node) {
             add_bucket(&mut identity_buckets, key, ordinal);
         }
@@ -263,6 +298,10 @@ pub fn generate_candidate_pairs(
     }
 
     let mut pairs = BTreeSet::new();
+    // One kind per node bounds additional work to at most 23 peers each.
+    // Common kinds are outside this fallback, not skipped term buckets.
+    kinds.retain(|_, ids| ids.len() <= REVIEW_GROUP_CAP && ids.len() <= nodes.len() / 4);
+    emit_bucket_pairs(kinds, REVIEW_GROUP_CAP, &mut pairs);
     let mut skipped_high_frequency_buckets =
         emit_bucket_pairs(groups, REVIEW_GROUP_CAP, &mut pairs);
     skipped_high_frequency_buckets += emit_bucket_pairs(
@@ -787,5 +826,134 @@ mod review_tests {
         assert!(generated.pairs.contains(&pair_key("c", "d")));
         assert!(!generated.pairs.contains(&pair_key("a", "c")));
         assert!(indexed(&s).iter().all(|(a, b)| a != b));
+    }
+
+    fn timeline(id: &str, nodes: &[&str]) -> Timeline {
+        Timeline {
+            id: id.into(),
+            title: id.into(),
+            description: String::new(),
+            node_ids: nodes.iter().map(|id| id.to_string()).collect(),
+            timeline_ids: vec![],
+            query_tags: vec![],
+            featured: false,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn minority_kinds_recover_undated_pairs_without_adding_score_or_dense_groups() {
+        let mut s = archive();
+        s.claims.clear();
+        for i in 0..510 {
+            let id = format!("box{i}");
+            let mut n = record(&id, &id, "");
+            n.kind = "dataset".into();
+            s.nodes.push(n);
+        }
+        let generated = generate_candidate_pairs(&s, Default::default());
+        assert_eq!(generated.strategy, "indexed");
+        assert_eq!(generated.pairs.len(), 6);
+        assert!(generated.pairs.contains(&pair_key("b", "c")));
+        let score = ConnectionScorer::for_discovery(&s).score(&s.nodes[1], &s.nodes[3]);
+        assert_eq!(score.0, 0.0);
+        s.nodes.reverse();
+        assert_eq!(generated.pairs, indexed(&s));
+        for i in 4..=REVIEW_GROUP_CAP {
+            let id = format!("slip{i}");
+            s.nodes.push(record(&id, &id, ""));
+        }
+        assert!(indexed(&s).is_empty());
+    }
+
+    #[test]
+    fn dispute_context_requires_direct_membership_and_stops_at_one_hop() {
+        let mut s = archive();
+        s.nodes.push(record("d", "Daybook", "Scattered fragments"));
+        s.nodes.push(record("e", "Deposition", "Warehouse"));
+        s.nodes[3].tags.push("inventory".into());
+        s.nodes[4].tags.push("inventory".into());
+        s.timelines = vec![
+            timeline("first", &["a", "c", "d"]),
+            timeline("second", &["c", "e"]),
+        ];
+        let links = review_links(&s);
+        assert!(!links["c"].topics.is_empty());
+        assert!(links["e"].topics.is_empty());
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[3], &s.nodes[4])
+        };
+        let supported = compare(&s);
+        assert!(supported.0 >= 0.35 && supported.1.contains("common dispute"));
+        let import = ConnectionScorer::new(s.nodes.iter()).score(&s.nodes[3], &s.nodes[4]);
+        assert!(import.0 < 0.35);
+        s.timelines.reverse();
+        assert_eq!(compare(&s), supported);
+        s.claims[0].status = "rejected".into();
+        assert!(compare(&s).0 < 0.35);
+        assert_eq!(
+            import,
+            ConnectionScorer::new(s.nodes.iter()).score(&s.nodes[3], &s.nodes[4])
+        );
+    }
+
+    #[test]
+    fn matching_body_codes_can_distinguish_a_reused_title() {
+        let mut s = archive();
+        s.claims.clear();
+        s.nodes[0].title = "Invoice".into();
+        s.nodes[1].title = "Invoice".into();
+        s.nodes[0].description = "Crate V72 loaded".into();
+        s.nodes[1].description = "Crate V27 lost".into();
+        s.nodes[3].description = "Seal V72 broken".into();
+        let scorer = ConnectionScorer::for_discovery(&s);
+        let matching = scorer.score(&s.nodes[0], &s.nodes[3]);
+        assert!(matching.0 >= 0.35 && matching.1.contains("v72"));
+        assert!(scorer.score(&s.nodes[1], &s.nodes[3]).0 < 0.35);
+    }
+
+    #[test]
+    fn title_echo_alone_is_weak_but_independent_descriptions_can_confirm_it() {
+        let mut s = archive();
+        s.claims.clear();
+        s.nodes[0].title = "Beacon Hill".into();
+        s.nodes[1].description = "Beacon Hill".into();
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[0], &s.nodes[1])
+        };
+        assert!(compare(&s).0 < 0.35 && compare(&s).1.contains("namesakes"));
+        s.nodes[0].description = "Damaged copper beacon".into();
+        s.nodes[1].description = "Beacon Hill damaged copper roof".into();
+        assert!(compare(&s).0 >= 0.35);
+    }
+
+    #[test]
+    fn short_forms_and_numbers_need_a_common_dispute_across_series() {
+        let mut s = archive();
+        s.nodes.push(record("d", "Notebook", "One lens"));
+        s.timelines = vec![
+            timeline("early", &["a", "c"]),
+            timeline("late", &["b", "d"]),
+        ];
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[0], &s.nodes[4])
+        };
+        s.nodes[0].description = "Broken rods".into();
+        s.nodes[4].description = "Metal rod".into();
+        let result = compare(&s);
+        assert!(result.0 >= 0.35 && result.1.contains("plural"));
+        s.nodes[0].description = "Parcel 54".into();
+        s.nodes[4].description = "Receipt 54".into();
+        assert!(compare(&s).0 < 0.35);
+        s.nodes[0].year_start = Some(1910);
+        s.nodes[4].year_start = Some(1912);
+        let result = compare(&s);
+        assert!(result.0 >= 0.35 && result.1.contains("matching number"));
+        s.claims.clear();
+        assert!(compare(&s).0 < 0.35);
+        s.nodes[0].description = "Broken rods".into();
+        s.nodes[4].description = "Metal rod".into();
+        assert!(compare(&s).0 < 0.35);
     }
 }

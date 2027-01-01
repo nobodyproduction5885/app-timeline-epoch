@@ -79,6 +79,29 @@ Compare each workload separately. Five slots per archive cannot reach 70% recall
 
 The indexed reserve gained four disputed-account comparisons in the first five (7 → 11). Other relevant comparisons held at 28. Every reserve question includes a relevant dispute, which favors this rule. At five, explicit false positives fell from 16 to 15 and unknowns from nine to six. At twelve, 16 positives never entered the candidate set, 39 scored below 0.35 and three fell outside the limit. Both targets were missed. The 32 unknowns among 122 returns put precision between 50.8% and 77.0%. On the smaller reserve workload, five-slot hits rose from 35 to 39 and twelve-result hits stayed at 62. A tradeoff in the original indexed printing case moved a known comparison based on “May” from rank 10 to 14.
 
+### Tracking missing comparisons
+
+Use `ece779c` as the baseline for this follow-up. Run each suite with seed 43 on both revisions and pass each baseline's own `research.json` to the corresponding candidate run. The report traces each known pair through candidate generation, the score threshold and the top twelve. A generated pair can still be too weak to recommend. The original labels and input files are unchanged.
+
+The index now compares records of a rare kind across chronology and timeline boundaries, including undated material. The kind must have at most 24 members and occupy at most a quarter of the graph. This adds at most 23 peers per record and contributes zero to the score. The reserve has twelve artifacts among 501 municipal datasets. The result depends on that structure and cannot establish recall for common kinds.
+
+Of 39 original low scores, 23 carried the reused-title warning. Of the rest, eight lacked any distinctive match beyond timing or membership, three relied on tags, two on quotations, two on matching terms and one had a distant-date warning. These categories describe the baseline explanations. They do not prove what caused a miss.
+
+Discovery checks codes in descriptions, discounts weak namesakes and considers direct members of small timelines containing accounts or references about a common dispute. Context stops at one timeline membership step. A number or short plural alone cannot create a recommendation. Import reconciliation stays on its existing path.
+
+| Indexed reserve at twelve, seed 43 | Found | Outside twelve | Below 0.35 |
+| --- | ---: | ---: | ---: |
+| Originally absent (16) | 1 | 1 | 14 |
+| Originally below 0.35 (39) | 12 | 6 | 21 |
+| Originally outside twelve (3) | 0 | 2 | 1 |
+| Originally found (62) | 62 | 0 | 0 |
+
+All 120 known pairs entered scoring. The index generated 381,961 candidates across the twelve collections, up from 381,765. The orchard comparison of “bud” and “buds” reached rank five. The census street number reached rank thirteen. The remaining fourteen newly generated pairs lacked sufficient support.
+
+The first five slots returned 42 hits instead of 39, with nine false positives and nine unjudged returns. At twelve, recall improved from 51.7% to 62.5%, below the 70% target. Judged precision improved from 68.9% to 78.9%, above the 75% target. False positives fell from 28 to 20. The 41 unjudged returns out of 136 put overall precision between 55.1% and 85.3%.
+
+The indexed development and audit suites returned 26/32 and 15/30 at twelve, previously 26 and 14. For the smaller twelve-record workloads, development slipped from 25 to 24 hits, audit rose from 14 to 16, and the reserve rose from 62 to 76. These exposed cases informed tuning. Independent acceptance remains open.
+
 ## Test references
 
 - [`tools/tests/completion-contract.test.mjs`](../tools/tests/completion-contract.test.mjs)

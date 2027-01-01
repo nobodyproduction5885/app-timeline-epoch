@@ -69,6 +69,8 @@ const CITATION: u8 = 32;
 pub struct Profile {
     links: ReviewLinks,
     repeated_title: bool,
+    short_forms: BTreeSet<String>,
+    numbers: BTreeSet<u16>,
     discovery: bool,
     terms: BTreeMap<String, u8>,
     tags: BTreeSet<String>,
@@ -280,6 +282,33 @@ impl ConnectionScorer {
                 *titles.entry(name.clone()).or_insert(0usize) += 1;
             }
         }
+        // Preserve the ordinary import vocabulary. Three-letter nouns with a
+        // plural suffix and standalone numbers get a separate, local check.
+        for node in &snapshot.nodes {
+            let profile = scorer.entries.get_mut(&node.id).expect("indexed profile");
+            for raw in node
+                .description
+                .split(|ch: char| !ch.is_alphanumeric())
+                .take(128)
+            {
+                if (2..=3).contains(&raw.len()) && !raw.starts_with('0') {
+                    if let Ok(n) = raw.parse::<u16>() {
+                        profile.numbers.insert(n);
+                    }
+                } else if raw.len() == 4 && raw.bytes().all(|ch| ch.is_ascii_alphabetic()) {
+                    let lower = raw.to_ascii_lowercase();
+                    if lower.ends_with('s')
+                        && !lower.ends_with("ss")
+                        && !lower.ends_with("us")
+                        && !STOP.contains(&lower.as_str())
+                    {
+                        if let Some(stem) = index_term(&lower[..3]) {
+                            profile.short_forms.insert(stem);
+                        }
+                    }
+                }
+            }
+        }
         let mut context = review_links(snapshot);
         for (id, p) in &mut scorer.entries {
             p.discovery = true;
@@ -322,6 +351,7 @@ impl ConnectionScorer {
         let ambiguous_name = shared_name && !shared_identifier;
         let mut independent_body_terms = 0;
         let mut description_match = false;
+        let mut body_code = false;
         let mut specific_body = false;
         let mut words = [(0.0, ""); 4];
         let mut phrase = (0.0, "");
@@ -342,6 +372,7 @@ impl ConnectionScorer {
             }
             if both_bodies && (a | b) & (NAME | PHRASE) == 0 && weight >= 0.4 {
                 independent_body_terms += 1;
+                body_code |= left.discovery && a & b & CODE != 0;
             }
             if a & PHRASE == 0 && (a | b) & BODY != 0 && !both_names && weight >= 0.4 {
                 description_match = true;
@@ -482,6 +513,7 @@ impl ConnectionScorer {
         let title_collision = !shared_identifier
             && ((left.repeated_title && left.links.testimony.is_empty())
                 || (right.repeated_title && right.links.testimony.is_empty()))
+            && !body_code
             && independent_body_terms < 2
             && !(specific_body
                 && (tag > 0.0
@@ -582,6 +614,106 @@ impl ConnectionScorer {
                     | "nine"
                     | "ten"
             );
+        // A shared dispute in two directly curated collections is a
+        // retrieval cue, never a new edge or a statement about reliability.
+        let same_topic = !left.links.topics.is_disjoint(&right.links.topics);
+        let direct = left
+            .links
+            .topics
+            .intersection(&right.links.topics)
+            .any(|i| {
+                [left, right].iter().any(|p| {
+                    p.links.disputes.contains(i)
+                        || p.links.references.contains(i)
+                        || p.links.anchors.contains(i)
+                })
+            });
+        let quote_in_body = quote.as_ref().is_some_and(|term| {
+            [left, right].iter().any(|p| {
+                p.terms
+                    .get(term)
+                    .is_some_and(|f| f & BODY != 0 && f & NAME == 0)
+            })
+        });
+        let reviewable =
+            left.discovery && !ambiguous && !distant && !outside_span && !shared_identifier;
+        let corroborated = reviewable
+            && same_topic
+            && ((independent_body_terms > 0 && !incidental)
+                || (description_match && (direct || shared_timeline) && !incidental)
+                || (tag > 0.0 && (shared_timeline || direct && compatible_years))
+                || quote_in_body
+                || (shared_timeline && compatible_years && direct));
+        if corroborated {
+            raw = raw.max(if specific_body && tag > 0.0 {
+                0.45
+            } else if tag > 0.0 || quote_in_body || independent_body_terms > 0 {
+                0.39
+            } else {
+                0.37
+            });
+        }
+        // Require a second cue for weak comparisons across separate
+        // series. Neither a number nor a short stem can link records alone.
+        let parallel_series = reviewable
+            && same_topic
+            && !shared_timeline
+            && (compatible_years || left.year.is_none() || right.year.is_none());
+        let short_match = |a: &Profile, b: &Profile| {
+            a.short_forms.iter().any(|term| {
+                b.terms
+                    .get(term)
+                    .is_some_and(|f| f & BODY != 0 && f & NAME == 0)
+                    && self.weights.get(term).is_some_and(|w| *w >= 0.5)
+            })
+        };
+        let plural =
+            parallel_series && direct && (short_match(left, right) || short_match(right, left));
+        let number =
+            parallel_series && compatible_years && !left.numbers.is_disjoint(&right.numbers);
+        if plural || number {
+            raw = raw.max(0.50);
+        }
+        if reviewable && quote_in_body && !title_collision {
+            raw = raw.max(0.38);
+        }
+        // A title quoted verbatim in a description may just be a namesake.
+        // Avoid counting it as several independent words plus a phrase.
+        let title_echo = |p: &Profile, other: &Profile| {
+            p.names.iter().any(|name| {
+                name.contains(' ') && other.terms.get(name).is_some_and(|flags| flags & BODY != 0)
+            })
+        };
+        let numbered_phrase = phrase.1.chars().any(|c| c.is_ascii_digit());
+        let echo = left.discovery
+            && !numbered_phrase
+            && !shared_identifier
+            && !same_topic
+            && !shared_timeline
+            && !body_code
+            && independent_body_terms < 2
+            && (title_echo(left, right) || title_echo(right, left));
+        let unsupported_name = left.discovery
+            && !numbered_phrase
+            && !(specific_body && tag > 0.0)
+            && !shared_identifier
+            && !same_topic
+            && !shared_timeline
+            && (left.repeated_title || right.repeated_title)
+            && !body_code
+            && independent_body_terms < 2
+            && !quote_in_body;
+        if echo
+            || unsupported_name
+            || (left.discovery
+                && shared_name
+                && !shared_identifier
+                && !shared_citation
+                && !same_topic
+                && independent_body_terms < 2)
+        {
+            raw = raw.min(0.30);
+        }
         if incidental {
             raw = raw.min(0.40);
         }
@@ -603,6 +735,23 @@ impl ConnectionScorer {
             0.75 + 0.25 * (1.0 - (-4.0 * (raw - 0.75)).exp())
         };
         let mut reasons = Vec::new();
+        if plural {
+            reasons.push(
+                "possible singular and plural match across timelines linked to the dispute".into(),
+            );
+        }
+        if number {
+            reasons.push("matching number in descriptions across timelines linked to the dispute; check units".into());
+        }
+        if unsupported_name && !title_collision {
+            reasons.push("reused title without independent context".into());
+        }
+        if corroborated {
+            reasons.push("small timelines linked to a common dispute; compare the records".into());
+        }
+        if echo {
+            reasons.push("title repeated in a description; check for namesakes".into());
+        }
         if template && phrase.0 > 0.0 {
             reasons.push("recurring phrase discounted without distinctive terms".into());
         }

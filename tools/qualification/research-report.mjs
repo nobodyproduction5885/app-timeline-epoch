@@ -24,7 +24,8 @@ function panel(run, nodes) {
     <p>${escape(row.reason)}</p><small>${context(row.pair)}</small></li>`).join("");
   const leads = run.leads.map((r) => `<li><b class="${r.outcome === "found" ? "hit" : "miss"}">
     ${r.rank ? "#" + r.rank + " " : ""}${r.outcome}</b> \u00b7 ${score(r.score)} \u00b7 ${titles(r.pair)}
-    <p>${escape(r.rationale)}</p></li>`).join("");
+    ${r.previous ? `<p>Previously ${escape(r.previous.outcome)} ${r.previous.rank ? "#" + r.previous.rank : ""} · ${score(r.previous.score)}</p>` : ""}
+    <p>${escape(r.rationale)}</p><small>${escape(r.reason || (r.score === null ? "No candidate generated" : "No matching signals"))}</small></li>`).join("");
   return `<details><summary>${run.size} records \u00b7 ${run.strategy} \u00b7 ${m.tp}/${m.positives} leads found \u00b7 ${m.fp} false positives \u00b7 ${m.unjudged} unjudged</summary>
     <p><a href="${run.id}-${run.size}.epoch.json">Open dataset</a> \u00b7 ${run.generated} pairs generated \u00b7 ${run.excluded} suppressed \u00b7 ${run.eligible} at or above 0.35</p>
     <h4>Review queue at 12</h4><ol>${rows || "<li>No qualifying suggestions</li>"}</ol>
@@ -40,11 +41,16 @@ function changes(baseline, totals) {
       <td>${pct(prior.recall)} &rarr; ${pct(micro.recall)}</td>
       <td>${pct(prior.precision)} &rarr; ${pct(micro.precision)}</td></tr>`;
   });
+  const transitions = baseline.transitions.filter((row) => row.size === 513).map(({ from, to, count }) =>
+    `<tr><th>${escape(from)}</th><td>${escape(to)}</td><td>${count}</td></tr>`);
   return `<h2>Before and after</h2>
     <p>The input files, seed, labels, score floor and queue limits match the saved baseline. Each row shows the baseline first.</p>
     <div tabindex="0" role="region" aria-label="Baseline comparison"><table><thead><tr>
     <th>Nodes / limit</th><th>Hits</th><th>False positives</th><th>Unjudged</th><th>Recall</th><th>Judged precision</th>
-    </tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+    </tr></thead><tbody>${rows.join("")}</tbody></table></div>
+    <h3>Where the indexed leads went at twelve</h3>
+    <p>Each known pair appears once. Open an archive below to check its previous score, current rank and reasons.</p>
+    <table><thead><tr><th>Before</th><th>After</th><th>Pairs</th></tr></thead><tbody>${transitions.join("")}</tbody></table>`;
 }
 
 export function researchPage({ totals, runs, seed, baseline, protocol }, archives) {
