@@ -44,7 +44,7 @@ The [fictional cases and labels](../tools/qualification/research-cases.mjs) were
 - The canal closure, photographic anomaly, printing dispute and rail delay each have 12 core records, including four misleading controls. Each case has eight relevant comparison pairs, 37 negative pairs and 17 unjudged pairs after removing three existing claims and one dismissal. A contradictory source can be a relevant lead.
 - The probe imports the product Rust validation, candidate generation and scoring modules directly. It mirrors suppression, date orientation and ranking from the store in memory. It does not run SQLite persistence, mutate a workspace or create suggestions. No labels are sent to the scorer.
 - Repeat each question with 501 municipal records added. This changes both the corpus and the candidate strategy. Do not pool the repeated leads as new examples. Pairs involving the additional records remain unjudged.
-- Score the first 5 and 12 eligible results per collection with the same 0.35 floor. Recall divides hits by known leads. Judged precision excludes unjudged returns. Lower and upper bounds count every unjudged return as incorrect or correct. The report also gives candidate recall, F1, reviews per hit and contributor counts. The development targets are 70% recall and 75% judged precision.
+- Score the first 5 and 12 eligible results per collection with the same 0.35 floor. Recall divides hits by known leads. Judged precision excludes unjudged returns. Lower and upper bounds count every unjudged return as incorrect or correct. The report also gives candidate recall, F1, reviews per hit and contributor counts. At twelve results the targets are 70% recall and 75% judged precision.
 
 ### Compare a saved run
 
@@ -53,6 +53,31 @@ Add `--compare <path-to-research.json>` to a research run with the same seed. Th
 Discovery uses small direct timelines, references, claims with disputed evidence and terms from source quotations as review context. A nearby date or common phrase does not establish identity. For undated members of tightly dated collections the context can discount a distant match without assigning the record a date. Explicit group expansion is limited to 24 records. A repeated quotation cannot evict a text match from the index. Import reconciliation still uses the original node-only scoring path. Suggestions stay pending and neutral until reviewed.
 
 The four synthetic archives were used during development. Results measure this diagnostic only. Treat each queue limit separately and examine precision bounds before interpreting an improvement.
+
+### Fresh cases and early recommendations
+
+Select a fixed suite with `--research --suite development` (default), `--suite audit` (three new collections) or `--suite validation` (twelve reserve collections). The research command builds the release probe offline. The Node-only checks remain separate.
+
+One author wrote the cases, labels and scoring change. These are new fictional scenarios held apart from tuning, with no independent adjudication or reviewer agreement measurement. The author knew the cases. The initial audit results were visible before ranking changes. The reserve results were withheld until the scorer was committed. All results are now exposed. Treat replays as regression diagnostics. Independent acceptance still requires new cases and a separate evaluator without access to scoring or previous ranks.
+
+The [reserve generator](../tools/qualification/research-validation.mjs) maps each archive's twelve records to distinct IDs. Each case has two disputed accounts, a reference, a dismissal and ten known leads. The three [first](../tools/qualification/validation-a.json), [second](../tools/qualification/validation-b.json) and [third](../tools/qualification/validation-c.json) batches contain 120 positives and 243 explicit negatives in total. Unlisted comparisons remain unknown. The same municipal background process is reused. The questions and labels stay outside the Rust input.
+
+To reproduce the paired comparison, use the commit titled “Freeze twelve reserve archives and measure top-five yield before ranking changes” for the baseline. Save the output folder, then run the second command on the candidate with the path to that baseline.
+
+```sh
+node tools/qualification/review.mjs --research --suite validation --seed 43
+node tools/qualification/review.mjs --research --suite validation --seed 43 --compare <path-to-baseline-research.json>
+```
+
+Compare each workload separately. Five slots per archive cannot reach 70% recall with eight or ten known leads. Report hits per available slot at five, counting empty slots as misses. Keep the 70% recall and 75% judged precision criteria at twelve.
+
+| Indexed suite, seed 43 | Hits in first five | Hits at twelve | Judged precision at twelve after |
+| --- | ---: | ---: | ---: |
+| Development | 13 → 17 of 20 slots | 27 → 26 of 32 leads | 26/33 |
+| Initial audit | 8 → 10 of 15 slots | 14 → 14 of 30 leads | 14/22 |
+| Reserve | 35 → 39 of 60 slots | 62 → 62 of 120 leads | 62/90 |
+
+The indexed reserve gained four disputed-account comparisons in the first five (7 → 11). Other relevant comparisons held at 28. Every reserve question includes a relevant dispute, which favors this rule. At five, explicit false positives fell from 16 to 15 and unknowns from nine to six. At twelve, 16 positives never entered the candidate set, 39 scored below 0.35 and three fell outside the limit. Both targets were missed. The 32 unknowns among 122 returns put precision between 50.8% and 77.0%. On the smaller reserve workload, five-slot hits rose from 35 to 39 and twelve-result hits stayed at 62. A tradeoff in the original indexed printing case moved a known comparison based on “May” from rank 10 to 14.
 
 ## Test references
 

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validationCase } from "../qualification/research-validation.mjs";
-import { measure, summarize } from "../qualification/research-measure.mjs";
+import { compareResearch, measure, summarize } from "../qualification/research-measure.mjs";
 
 const read = (file) => JSON.parse(readFileSync(new URL("../qualification/" + file + ".json", import.meta.url)));
 const audit = read("audit");
@@ -40,4 +40,24 @@ test("empty positions still count against top-five yield", () => {
   assert.equal(five.hitsPerSlot, 0.2);
   assert.equal(five.targetMet, null);
   assert.equal(twelve.targetMet, false);
+});
+
+test("the reserve replay rejects swapped labels, material or evaluator", () => {
+  const data = validationCase(reserved[0], 513, 43);
+  const result = measure(data, { strategy: "indexed", generated: 0, rows: [] });
+  const runs = [12,513].map(size => ({ size, ...result, id: "example",
+    inputSha256: "input", labelsSha256: "labels" }));
+  const source = Object.fromEntries(["research-cases.mjs", "discovery-metrics.mjs", "example.json",
+    "research-validation.mjs", "research-measure.mjs"].map((id) => [id, "original"]));
+  const current = { runs, totals: summarize(runs), protocol: { edition: 2, files: ["example.json"] }, seed: 43, source };
+  assert.deepEqual(compareResearch(structuredClone(current), current), current.totals);
+  for (const edit of [
+    (r) => { r.runs[0].labelsSha256 = "new"; },
+    (r) => { r.source["example.json"] = "new"; },
+    (r) => { r.source["research-measure.mjs"] = "new"; },
+  ]) {
+    const prior = structuredClone(current);
+    edit(prior);
+    assert.throws(() => compareResearch(prior, current), /changed/);
+  }
 });
