@@ -545,11 +545,57 @@ impl ConnectionScorer {
                 raw += 0.34;
             }
         }
+        // A single calendar word, ordinal or small count is weak on its own.
+        // Keep eligibility unchanged, preserving phrases, identifiers and independent support.
+        let incidental = left.discovery
+            && words[1].0 == 0.0
+            && phrase.0 == 0.0
+            && tag == 0.0
+            && context == 0.0
+            && !shared_identifier
+            && quote.is_none()
+            && matches!(
+                words[0].1,
+                "january"
+                    | "february"
+                    | "march"
+                    | "april"
+                    | "may"
+                    | "june"
+                    | "july"
+                    | "august"
+                    | "september"
+                    | "october"
+                    | "november"
+                    | "december"
+                    | "first"
+                    | "second"
+                    | "third"
+                    | "fourth"
+                    | "fifth"
+                    | "three"
+                    | "four"
+                    | "five"
+                    | "six"
+                    | "seven"
+                    | "eight"
+                    | "nine"
+                    | "ten"
+            );
+        if incidental {
+            raw = raw.min(0.40);
+        }
+        let focused = !left
+            .links
+            .paired_disputes
+            .is_disjoint(&right.links.paired_disputes);
         if linked_reference {
             raw = raw.max(0.46);
         }
         if competing {
-            raw = raw.max(0.68);
+            // A two-account dispute has a single comparison to review.
+            // Larger groups keep the existing floor to avoid flooding the queue.
+            raw = raw.max(if focused { 1.05 } else { 0.68 });
         }
         let score = if raw <= 0.75 {
             raw
@@ -559,6 +605,12 @@ impl ConnectionScorer {
         let mut reasons = Vec::new();
         if template && phrase.0 > 0.0 {
             reasons.push("recurring phrase discounted without distinctive terms".into());
+        }
+        if incidental {
+            reasons.push("isolated calendar or counting term discounted".into());
+        }
+        if focused {
+            reasons.push("two accounts in a shared evidence-backed dispute".into());
         }
         if competing {
             reasons.push("compare disputed accounts with evidence about a common record".into());

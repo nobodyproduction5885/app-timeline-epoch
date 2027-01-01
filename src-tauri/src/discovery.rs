@@ -90,6 +90,7 @@ const REVIEW_GROUP_CAP: usize = 24;
 pub(crate) struct ReviewLinks {
     pub timelines: BTreeSet<usize>,
     pub disputes: BTreeSet<usize>,
+    pub paired_disputes: BTreeSet<usize>,
     pub references: BTreeSet<usize>,
     pub periods: Vec<(i32, i32)>,
     pub testimony: BTreeSet<String>,
@@ -177,7 +178,11 @@ pub(crate) fn review_links(snapshot: &WorkspaceSnapshot) -> HashMap<&str, Review
         }
         if peers.len() >= 2 || sources.is_some() {
             for peer in peers {
-                links.entry(peer).or_default().disputes.insert(i);
+                let link = links.entry(peer).or_default();
+                link.disputes.insert(i);
+                if peers.len() == 2 {
+                    link.paired_disputes.insert(i);
+                }
             }
         }
     }
@@ -639,6 +644,36 @@ mod review_tests {
             score,
             ConnectionScorer::for_discovery(&s).score(&s.nodes[3], &s.nodes[2])
         );
+    }
+
+    #[test]
+    fn focused_disputes_get_priority_without_promoting_every_pair_in_a_group() {
+        let mut s = archive();
+        let compare = |s: &WorkspaceSnapshot| {
+            ConnectionScorer::for_discovery(s).score(&s.nodes[0], &s.nodes[1])
+        };
+        let original = compare(&s);
+        assert!(original.1.contains("two accounts"));
+        s.claims.push(account("third", "c", "Spillage"));
+        let broad = compare(&s);
+        assert!(broad.0 < original.0 && !broad.1.contains("two accounts"));
+        s.claims[2].status = "rejected".into();
+        assert_eq!(compare(&s), original);
+    }
+
+    #[test]
+    fn isolated_calendar_words_do_not_outrank_distinctive_matches() {
+        let mut s = archive();
+        s.claims.clear();
+        s.nodes[0].description = "June delivery".into();
+        s.nodes[1].description = "June departure".into();
+        let ordinary = ConnectionScorer::new(s.nodes.iter()).score(&s.nodes[0], &s.nodes[1]);
+        let weak = ConnectionScorer::for_discovery(&s).score(&s.nodes[0], &s.nodes[1]);
+        assert!(!ordinary.1.contains("calendar"));
+        assert!(weak.1.contains("calendar") && weak.0 <= ordinary.0);
+        s.nodes[1].description = "June delivery".into();
+        let strong = ConnectionScorer::for_discovery(&s).score(&s.nodes[0], &s.nodes[1]);
+        assert!(strong.0 > weak.0 && !strong.1.contains("calendar"));
     }
 
     #[test]
