@@ -29,7 +29,9 @@ The equivalent package script is `pnpm run epoch:review`. Use `--out <existing-d
 
 Portable node queries and timeline extraction now reject ambiguous exact titles. Supply the record ID when two titles match. An exact ID still takes precedence.
 
-The [review workflow](../tools/qualification/review.mjs) uses the same generation and extraction functions as the portable commands. It writes synthetic test files exclusively in its new directory. File publication by the regular CLI is covered separately by the [output safety tests](../tools/tests/portable-output-safety.test.mjs). The 512- and 513-node cases exercise the portable index and check a sample of returned pairs. They do not measure native recall, precision, persistence or usability. No results are uploaded and no suggestion is accepted automatically.
+The [review workflow](../tools/qualification/review.mjs) uses the same generation and extraction functions as the portable commands. It writes synthetic test files exclusively in its new directory. File publication by the regular CLI is covered separately by the [output safety tests](../tools/tests/portable-output-safety.test.mjs). The 512- and 513-node cases compare the portable index with a separate enumeration of every possible pair. These fixtures have unique titles, boilerplate above the term frequency limit and distinct years. A pair qualifies through a shared tag, a gap of eight or fewer positions in chronological order, or both. Existing connections are excluded in either direction. The review verifies membership and each reason, including pairs beyond the 50 examples in the CLI report. Compare the input hashes in `metrics.discovery` before attributing a change in counts to a code change.
+
+These checks verify the synthetic rules. They do not measure native recall, precision, persistence or usability. No results are uploaded and no suggestion is accepted automatically.
 
 ## Test references
 

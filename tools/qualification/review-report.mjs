@@ -2,9 +2,29 @@ function escape(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+const number = (value) => value.toLocaleString("en-US");
+
+function discoveryReview(metrics) {
+  if (!metrics.discovery) return "";
+  const cards = [512, 513].map((size) => {
+    const counts = metrics.discovery[size];
+    if (!counts) return `<article><b>${size} nodes</b><p class="fail">Incomplete. See the failed check below.</p></article>`;
+    const total = metrics[size];
+    const row = (label, count) => `<div class="signal"><dt>${label}</dt><dd>${number(count)}</dd></div>`;
+    return `<article><small>${size} NODES</small>
+      <div class="count">${number(total)} candidates</div>
+      <dl>${row("Shared tags only", counts.tagOnly)}${row("Nearby dates only", counts.chronologyOnly)}${row("Both", counts.both)}</dl>
+      <p>${number(counts.possible)} possible pairs checked. Excluded ${number(counts.suppressed)} matches already linked by a claim.</p>
+      <a href="${size}-index.json">View 50 examples</a></article>`;
+  });
+  return `<h2>Why pairs surfaced</h2>
+    <p>Each synthetic pair counts once. Nearby dates means the next eight records in chronological order. A shared tag or a close date is a lead for review, never proof of influence.</p>
+    <section class="discovery">${cards.join("")}</section>`;
+}
+
 export function renderReview(report, dataset) {
   const { seed, passed, total, checks, metrics } = report;
-  const titles = new Map(dataset.nodes.map((n) => [n.id, n.title]));
+  const titles = new Map(dataset.nodes.map((n) => [n.id, n.kind === "person" ? n.title + " (" + n.id + ")" : n.title]));
   const chronology = dataset.nodes.filter((n) => n.yearStart !== null && n.kind !== "person")
     .sort((a, b) => a.yearStart - b.yearStart);
   return `<!doctype html>
@@ -23,6 +43,10 @@ section{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));ga
 article{padding:1em;background:white;border-top:4px solid #197764}
 ul{padding:0;list-style:none}li{border-top:1px solid #c6cfc8;padding:.8em 0;overflow-wrap:anywhere}
 li div{min-width:0}li span{flex-shrink:0}summary{cursor:pointer;font-weight:bold}details{margin:1em 0}
+.discovery{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.signal{display:flex;justify-content:space-between;gap:.75em;border-bottom:1px solid #dfe6e4;padding:.4em 0}
+dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.count{font:1.65em Georgia,serif;margin:.25em 0}
 </style><main>
 <header><b>EPOCH &nbsp; / &nbsp; PORTABLE REVIEW</b><span>SEED ${seed}</span>
 <strong class="${passed === total ? "pass" : "fail"}">${passed} / ${total} PASSED</strong></header>
@@ -35,11 +59,12 @@ Scores multiply the confidence assigned to each link. Chronology alone cannot es
 <ul>${dataset.claims.map((c) => `<li><div><b>${escape(titles.get(c.subjectId))} → ${escape(titles.get(c.objectId))}</b><br>
 ${escape(c.summary)}<br><small>${escape(c.provenance)} · ${escape(c.evidence[0]?.label ?? "No citation")} · ${c.confidence}</small></div>
 <span>${escape(c.status)}</span></li>`).join("")}</ul>
-<p>Two people share the name A. Reed. The new signature has no date. What evidence would distinguish the keeper from the printer?</p>
+<p>The keeper and the printer share the name A. Reed. The new signature has no date. What evidence would distinguish the keeper from the printer?</p>
 <nav><a href="harbour.epoch.json">Archive</a><a href="preview.json">Identity review</a><a href="selected.epoch.json">Export</a><a href="quality.json">Evidence report</a></nav>
+${discoveryReview(metrics)}
 <h2>Automated checks</h2>
 <ul>${checks.map((c) => `<li><div><b>${escape(c.name)}</b><br>${escape(c.detail)}</div><strong class="${c.passed ? "pass" : "fail"}">${c.passed ? "PASS" : "FAIL"}</strong></li>`).join("")}</ul>
-<nav><a href="summary.json">Run summary</a><a href="512-index.json">512-node sample</a><a href="513-index.json">513-node sample</a></nav>
+<nav><a href="summary.json">Run summary</a></nav>
 <p>Portable diagnostics only. Review suggestions manually. Native persistence and discovery accuracy are untested here.</p>
 </main></html>\n`;
 }

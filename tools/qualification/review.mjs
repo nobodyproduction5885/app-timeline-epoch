@@ -6,6 +6,8 @@ import { mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join, relative, resolve, isAbsolute, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { buildIndex } from "../epoch-discovery-index.mjs";
+import { auditFixture } from "./review-discovery.mjs";
 import { generateFixture } from "../epoch-generate-fixture.mjs";
 import { extractTimeline } from "../epoch-extract-timeline.mjs";
 import { reviewCase } from "./review-case.mjs";
@@ -49,7 +51,7 @@ async function main() {
   await save("harbour.epoch.json", dataset);
   await save("signature.epoch.json", incoming);
   const checks = [];
-  const metrics = {};
+  const metrics = { discovery: {} };
   async function check(name, fn) {
     try {
       const detail = await fn();
@@ -143,21 +145,14 @@ async function main() {
       assert.deepEqual(inspection.counts, { nodes: size, claims: 1024, evidence: 0, timelines: 12 });
       const index = json("discovery-index", [fixture]);
       await save(size + "-index.json", index);
-      const count = index.candidatePairsAfterExistingClaims;
-      assert.equal(index.nodes, size);
-      assert.equal(index.totalPossiblePairs, size * (size - 1) / 2);
-      assert.ok(count > 0 && count <= index.totalPossiblePairs - index.existingConnectedPairs);
-      const graph = JSON.parse(await readFile(fixture, "utf8"));
-      const pair = (a, b) => [a, b].sort().join("|");
-      const existing = new Set(graph.claims.map((c) => pair(c.subjectId, c.objectId)));
-      assert.equal(existing.size, index.existingConnectedPairs);
-      assert.equal(index.sampleCandidates.length, Math.min(count, 50));
-      for (const { leftId, rightId } of index.sampleCandidates) {
-        assert.notEqual(leftId, rightId);
-        assert.ok(!existing.has(pair(leftId, rightId)));
-      }
-      metrics[size] = count;
-      return count + " candidate pairs. The sample excludes existing links and self-links.";
+      const raw = await readFile(fixture, "utf8");
+      const graph = JSON.parse(raw);
+      const all = buildIndex(graph, { bucketCap: 200, chronologicalNeighbors: 8 }, size * (size - 1) / 2);
+      assert.deepEqual(index, { ...all, sampleCandidates: all.sampleCandidates.slice(0, 50) });
+      const counts = auditFixture(graph, all);
+      metrics.discovery[size] = { ...counts, inputSha256: digest(raw) };
+      metrics[size] = index.candidatePairsAfterExistingClaims;
+      return counts.possible + " pairs checked. All " + metrics[size] + " candidates and their reasons matched.";
     });
   }
   await check("Read-only inputs", async () => {
