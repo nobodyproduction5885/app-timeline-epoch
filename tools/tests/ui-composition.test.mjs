@@ -27,7 +27,10 @@ test("enabled danger labels meet 4.5:1 contrast in the dark theme, including hov
   const dark = tokens.match(/\[data-theme="dark"\]\s*\{([^}]+)\}/)?.[1];
   assert.ok(dark);
   const styles = read("../../src/styles.css");
-  assert.match(styles, /:root\[data-theme="dark"\] \.nw-button--danger\s*\{\s*color:\s*var\(--nw-color-text-inverse\);/);
+  assert.doesNotMatch(styles, /\.nw-button--danger/);
+  const controls = read("../../vendor/ui-react/dist/styles.css");
+  assert.match(controls, /\.nw-button--danger\s*\{\s*color:\s*#fff;\s*background:\s*var\(--nw-color-action-danger\);/);
+  assert.match(controls, /\.nw-button--danger:hover:not\(:disabled\)\s*\{\s*background:\s*var\(--nw-color-action-danger-hover\);/);
 
   function luminance(name) {
     const hex = dark.match(new RegExp("--nw-color-" + name + ":\\s*#([0-9a-f]{6});", "i"))?.[1];
@@ -39,7 +42,7 @@ test("enabled danger labels meet 4.5:1 contrast in the dark theme, including hov
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  const text = luminance("text-inverse");
+  const text = 1; // White label from the verified rule.
   for (const name of ["action-danger", "action-danger-hover"]) {
     const background = luminance(name);
     const ratio = (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
