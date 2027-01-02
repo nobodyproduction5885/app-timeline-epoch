@@ -24,46 +24,55 @@ function parseArgs(argv) {
 }
 
 function findTimeline(dataset, selector) {
-  return dataset.timelines.find((timeline) => timeline.id === selector) ?? dataset.timelines.find((timeline) => timeline.title === selector) ?? null;
+  const byId = dataset.timelines.find((timeline) => timeline.id === selector);
+  if (byId) return byId;
+  const matches = dataset.timelines.filter((timeline) => timeline.title === selector);
+  if (matches.length > 1) throw new Error(`Ambiguous timeline title '${selector}'. Specify a timeline ID instead.`);
+  return matches[0] ?? null;
 }
 
-
-let options;
-try {
-  options = parseArgs(process.argv.slice(2));
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  usage();
+export function extractTimeline(dataset, selector, now = new Date().toISOString()) {
+  if (dataset.schema !== "nobodyworld.epoch" || dataset.version !== 1 || !Array.isArray(dataset.nodes) || !Array.isArray(dataset.claims) || !Array.isArray(dataset.timelines)) throw new Error("Expected nobodyworld.epoch version 1 dataset");
+  const root = findTimeline(dataset, selector);
+  if (!root) throw new Error(`No timeline matches '${selector}' by ID or exact title`);
+  const resolved = resolveTimeline(dataset, root.id);
+  const output = {
+    schema: "nobodyworld.epoch",
+    version: 1,
+    title: root.title,
+    description: root.description || `Resolved export of timeline ${root.title}`,
+    exportedAt: now,
+    nodes: resolved.nodes,
+    claims: resolved.claims,
+    timelines: resolved.timelines,
+  };
+  return { output, memberships: resolved.memberships };
 }
 
-if (options && (!options.input || !options.timeline || !options.out)) {
-  usage();
-} else if (options) {
+if (import.meta.main) {
+  let options;
   try {
-    const dataset = JSON.parse(await readFile(resolve(options.input), "utf8"));
-    if (dataset.schema !== "nobodyworld.epoch" || dataset.version !== 1 || !Array.isArray(dataset.nodes) || !Array.isArray(dataset.claims) || !Array.isArray(dataset.timelines)) throw new Error("Expected nobodyworld.epoch version 1 dataset");
-    const root = findTimeline(dataset, options.timeline);
-    if (!root) throw new Error(`No timeline matches '${options.timeline}' by ID or exact title`);
-    const resolved = resolveTimeline(dataset, root.id);
-    const now = new Date().toISOString();
-    const output = {
-      schema: "nobodyworld.epoch",
-      version: 1,
-      title: root.title,
-      description: root.description || `Resolved export of timeline ${root.title}`,
-      exportedAt: now,
-      nodes: resolved.nodes,
-      claims: resolved.claims,
-      timelines: resolved.timelines,
-    };
-    await writePortableOutput(resolve(options.out), `${JSON.stringify(output, null, 2)}\n`);
-    console.log(`Wrote ${options.out}`);
-    console.log(`${resolved.nodes.length} nodes · ${resolved.claims.length} claims · ${resolved.timelines.length} participating timelines`);
-    const direct = resolved.memberships.filter((entry) => entry.directTimelineIds.length).length;
-    const dynamic = resolved.memberships.filter((entry) => entry.queryTimelineIds.length).length;
-    console.log(`Membership provenance: ${direct} direct/nested memberships · ${dynamic} tag-rule memberships`);
+    options = parseArgs(process.argv.slice(2));
   } catch (error) {
-    console.error(`Extraction failed: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
+    console.error(error instanceof Error ? error.message : String(error));
+    usage();
+  }
+
+  if (options && (!options.input || !options.timeline || !options.out)) {
+    usage();
+  } else if (options) {
+    try {
+      const dataset = JSON.parse(await readFile(resolve(options.input), "utf8"));
+      const { output, memberships } = extractTimeline(dataset, options.timeline);
+      await writePortableOutput(resolve(options.out), `${JSON.stringify(output, null, 2)}\n`);
+      console.log(`Wrote ${options.out}`);
+      console.log(`${output.nodes.length} nodes · ${output.claims.length} claims · ${output.timelines.length} participating timelines`);
+      const direct = memberships.filter((entry) => entry.directTimelineIds.length).length;
+      const dynamic = memberships.filter((entry) => entry.queryTimelineIds.length).length;
+      console.log(`Membership provenance: ${direct} direct/nested memberships · ${dynamic} tag-rule memberships`);
+    } catch (error) {
+      console.error(`Extraction failed: ${error instanceof Error ? error.message : String(error)}`);
+      process.exitCode = 1;
+    }
   }
 }

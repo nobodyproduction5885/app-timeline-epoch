@@ -45,19 +45,8 @@ function mulberry32(seed) {
   };
 }
 
-let options;
-try {
-  options = parseArgs(process.argv.slice(2));
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  usage();
-}
-
-if (options && !options.out) {
-  usage();
-} else if (options) {
+export function generateFixture(options, now = new Date().toISOString()) {
   const random = mulberry32(options.seed);
-  const now = new Date().toISOString();
   const nodes = Array.from({ length: options.nodes }, (_, index) => {
     const year = -1000 + Math.floor((3000 * index) / Math.max(options.nodes - 1, 1));
     const primaryTag = tagPool[index % tagPool.length];
@@ -131,7 +120,7 @@ if (options && !options.out) {
     };
   });
 
-  const dataset = {
+  return {
     schema: "nobodyworld.epoch",
     version: 1,
     title: `Synthetic EPOCH fixture (${options.nodes} nodes)`,
@@ -141,14 +130,30 @@ if (options && !options.out) {
     claims,
     timelines,
   };
+}
 
+if (import.meta.main) {
+  let options;
   try {
-    await writePortableOutput(resolve(options.out), `${JSON.stringify(dataset, null, 2)}\n`);
-    console.log(`Wrote ${options.out}`);
-    console.log(`${nodes.length} nodes · ${claims.length} claims · ${timelines.length} timelines · seed ${options.seed}`);
-    console.log(`Generator capacity: ${((options.nodes * Math.max(0, options.nodes - 1)) / 2) * relations.length} unique chronological pair/relationship combinations.`);
+    options = parseArgs(process.argv.slice(2));
   } catch (error) {
-    console.error(`Fixture generation failed: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
+    console.error(error instanceof Error ? error.message : String(error));
+    usage();
+  }
+
+  if (options && !options.out) {
+    usage();
+  } else if (options) {
+    const dataset = generateFixture(options);
+    const { nodes, claims, timelines } = dataset;
+    try {
+      await writePortableOutput(resolve(options.out), `${JSON.stringify(dataset, null, 2)}\n`);
+      console.log(`Wrote ${options.out}`);
+      console.log(`${nodes.length} nodes · ${claims.length} claims · ${timelines.length} timelines · seed ${options.seed}`);
+      console.log(`Generator capacity: ${((options.nodes * Math.max(0, options.nodes - 1)) / 2) * relations.length} unique chronological pair/relationship combinations.`);
+    } catch (error) {
+      console.error(`Fixture generation failed: ${error instanceof Error ? error.message : String(error)}`);
+      process.exitCode = 1;
+    }
   }
 }

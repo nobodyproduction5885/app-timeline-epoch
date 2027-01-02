@@ -960,7 +960,7 @@ impl EpochStore {
         let generation = generate_candidate_pairs(&snapshot, DiscoveryIndexOptions::default());
         let generation_micros = started.elapsed().as_micros() as u64;
         let score_started = std::time::Instant::now();
-        let scorer = ConnectionScorer::new(snapshot.nodes.iter());
+        let scorer = ConnectionScorer::for_discovery(&snapshot);
         let candidate_pairs_generated = generation.pairs.len();
         let reduction_percent = if generation.total_possible_pairs == 0 {
             0.0

@@ -1,0 +1,65 @@
+[
+  {
+    "id":"loom","title":"The missing selvage","question":"Was the ridge woven into the first batch or added during finishing?",
+    "records":[
+      ["Hearth exhibit",1878,"The blue bolt has a raised line every sixth thread.","textile"],
+      ["Dyer's deposition",1878,"A ridge was visible before the cloth went into the vat.","textile inquiry"],
+      ["Shipping receipt",1877,"Bale S17 from Linton, blue twill with six picks to the inch.","freight"],
+      ["Foreman at the hearing",1879,"Nothing showed on the loom. Blame a roller in finishing.","inquiry"],
+      ["Hearth exhibit",1978,"A woven fireplace guard for the centenary show.","textile"],
+      ["Press book",1878,"Roller replaced in March following a complaint of parallel lines.","machinery"],
+      ["Night tally",null,"S17 left the shed in February. No inspection signed.","freight","Blue run"],
+      ["Gauze sample",1878,"An unfinished scrap repeats the raised line at the same interval.","textile"],
+      ["The Blue Run",1878,"A walking route between two inns.","leisure","Blue run"],
+      ["Week six",1878,"Sixth thread on the west loom kept catching the guide.","machinery"],
+      ["Linton Shipping Receipt",1877,"Blue stone for a courthouse stair.","freight"],
+      ["Press book",1878,"Election circulars printed by a roller press.","printing"]
+    ],
+    "accounts":[["ba","Dye house","The mark was there when I opened the bale."],["da","Foreman","A roller crease appeared only after pressing."]],
+    "reference":"ca","dismissed":"ei","groups":["abd","cfghj","ck","fl"],
+    "leads":{"bd":"Contrast when the witnesses first saw it.","bh":"Test the dyer against unpressed fabric.","dh":"A pre-existing line would challenge finishing.","df":"Check the reported mechanical fault.","cg":"Identify the batch before dating it.","fg":"Was the equipment changed before shipment?","ah":"Compare the repeated spacing.","aj":"Check the interval against the snag.","hj":"Test whether the scrap matches the mechanical pattern.","bj":"Could the fault precede dyeing?"},
+    "negatives":"ae be ce de eh ej gi ai bi ci di ck ak bk gk fl dl bl jl kl il ek"
+  },
+  {
+    "id":"gauge","title":"The low water mark","question":"Did a moved datum explain the abrupt fall at Alder Fen?",
+    "records":[
+      ["Morning sheet",1926,"Alder Fen stage dropped four inches on Tuesday.","water"],
+      ["Rook gauge",1926,"A drained orchard well on Rook Farm.","water"],
+      ["Survey letter",1926,"The zero of the staff shifted when masons moved the bracket.","survey"],
+      ["Weir tender",1926,"The sluice stayed open overnight. Water fell visibly.","water"],
+      ["East wall sketch",null,"Two sockets four inches apart beneath a brass scale.","survey"],
+      ["Level book",1926,"Alder Fen station. The brass benchmark on the lintel remains fixed.","survey","AF6"],
+      ["Lock sheet",1926,"No gate key issued on Monday or Tuesday.","operations"],
+      ["Rook gauge",1926,"Upstream float shows no change until Thursday.","water","AF7"],
+      ["Morning sheet",1926,"Alder Vale school attendance dropped by four.","school"],
+      ["Repair voucher",1926,"Masons charged for resetting the staff on the east wall.","operations"],
+      ["Level book",1926,"Joinery class measurements for a brass scale.","school","AF6"],
+      ["Sluice tender",1926,"Bids for replacement gates at Ash Bay.","operations"]
+    ],
+    "accounts":[["ca","Survey party","We lifted the bracket one hole."],["da","Tender","A real fall followed the release."]],
+    "reference":"fa","dismissed":"bi","groups":["acefj","dghl","bfhk"],
+    "leads":{"cd":"Compare opposing explanations.","ae":"Check the size of the jump.","ce":"Check whether the reported movement fits.","cj":"Verify the date of the adjustment.","ef":"Measure sockets relative to the fixed point.","ej":"Locate the work on the drawing.","dg":"Check access for the release.","dh":"Look for a matching change upstream.","ah":"Compare the onset across stations.","fj":"Test whether the repaired fixture was the fixed marker."},
+    "negatives":"bh ab bc bd be bf bg bj ai ci di ei hi ij fk ek ck jk hk dl gl jl al"
+  },
+  {
+    "id":"tour","title":"A cancelled matinee","question":"Did the company reach North Pier in time for the afternoon performance?",
+    "records":[
+      ["Company register",1913,"Meridian players engaged at North Pier on 6 May.","tour"],
+      ["Box office return",1913,"Matinee listed as played, cash in full.","theatre"],
+      ["Pier timetable",1913,"Last connection from Vale leaves at noon, arriving three.","travel"],
+      ["Company register",1913,"Meridian insurance brokers incorporated in Vale.","business"],
+      ["Stage manager's card",1913,"We missed the noon boat. Evening only.","tour"],
+      ["North Pier handbill",1913,"Doors at two. Curtain at half past.","theatre"],
+      ["Box office return",1913,"Vale cinema tickets counted in full.","cinema"],
+      ["Purse notebook",null,"Afternoon patrons reimbursed from the manager's own pocket.","tour"],
+      ["May counterfoil",1913,"Passage for eight players stamped 15:40 at Vale.","travel"],
+      ["Evening only",1913,"Piano study for one performer.","music"],
+      ["Caretaker",1913,"North Pier stage locked until four while painters worked.","theatre"],
+      ["North Pier handbill",1976,"Summer revival. Doors at two.","theatre"]
+    ],
+    "accounts":[["ba","Cashier","We gave both performances."],["ea","Stage manager","There was no show before supper."]],
+    "reference":"fa","dismissed":"dj","groups":["abef","cehi","fgkl"],
+    "leads":{"be":"Contradictory accounts of opening.","bh":"Private refunds could hide a cancellation.","bk":"Check whether a show was physically possible.","ce":"Test the reported missed crossing.","cf":"Compare arrival and curtain time.","ci":"Check the stamp against scheduled service.","ei":"Check when the players travelled.","ek":"Compare availability of stage and cast.","fk":"Test the advertised opening time.","ik":"Establish the earliest possible performance."},
+    "negatives":"ad bd cd de df di bg ag cg eg fg gh gk ej fj bj hj fl al bl kl cl il"
+  }
+]

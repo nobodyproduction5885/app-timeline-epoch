@@ -1,0 +1,174 @@
+[
+  {
+    "id": "kiln",
+    "title": "Black glaze",
+    "question": "Did soot or an iron additive darken the teacups?",
+    "records": [
+      ["Cup sample", 1924, "Black band on the shoulder of a cream cup.", "ceramics", "", ""],
+      ["Fireman's book", 1924, "The flue was blocked during the final firing.", "kiln", "", ""],
+      ["Mixer letter", 1924, "A spoon of iron slipped into the batch.", "ceramics", "", ""],
+      ["Chimney invoice", 1924, "Cleared an obstruction in August.", "kiln", "", ""],
+      ["Recipe slip", null, "Oxide omitted from the pale glaze.", "ceramics", "", ""],
+      ["Cross section", 1925, "Dark particles sit above the glassy surface.", "lab", "", ""],
+      ["Trial tile", 1924, "Iron wash gave brown throughout the layer.", "lab", "", ""],
+      ["Shelf diagram", 1924, "Sample sat beside the smoke vent.", "kiln", "", ""],
+      ["Cup sample", 1924, "A black enamel camping mug.", "camping", "", ""],
+      ["Fireman's book", 1924, "Blocked exits in a creamery.", "fire", "", ""],
+      ["Trial tile", 1924, "Brown floor covering for the lab.", "lab", "", ""],
+      ["Shelf diagram", 1924, "Creamery storage for churns.", "storage", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Fireman", "Smoke settled on the pots."],
+      ["ca", "Mixer", "I spilled the iron."]
+    ],
+    "reference": "ha",
+    "dismissed": "ij",
+    "groups": [
+      "abdh",
+      "ceg",
+      "fi"
+    ],
+    "leads": {
+      "bc": "Compare causes.",
+      "bd": "Verify obstruction.",
+      "bh": "Check airflow.",
+      "ce": "Compare recipe with error.",
+      "cg": "Test the proposed pigment.",
+      "fg": "Compare depth profiles.",
+      "af": "Identify the deposit.",
+      "bf": "Test surface contamination.",
+      "dh": "Locate obstruction relative to vent.",
+      "ag": "Compare colour with test result."
+    },
+    "negatives": "ai bi ci ei fi gi bj dj hj aj gk fk ck ek ik hl bl dl al jl"
+  },
+  {
+    "id": "bridge",
+    "title": "Footbridge vote",
+    "question": "Did the amendment pass before the quorum was lost?",
+    "records": [
+      ["Clerk transcript", 1972, "The chair called the vote at eight fifteen.", "council", "", ""],
+      ["Footbridge amendment", 1972, "North bank access passed by seven to two.", "council", "", ""],
+      ["Member diary", 1972, "Three councillors left before the division.", "council", "", ""],
+      ["Parking stubs", 1972, "Three member cars exited at 20:10.", "travel", "", ""],
+      ["Standing order", 1969, "Ten voting members required for any division.", "rules", "", ""],
+      ["Attendance sheet", 1972, "Twelve present at opening including the chair.", "council", "", ""],
+      ["Audio cue", null, "A bell rings between departures and the count.", "sound", "", ""],
+      ["Hall programme", 1972, "Clock bell programmed for quarter past eight.", "building", "", ""],
+      ["Footbridge amendment", 1972, "South bank trail revised in another borough.", "council", "", ""],
+      ["Member diary", 1972, "Golf club division scores.", "club", "", ""],
+      ["Attendance sheet", 1972, "Twelve singers at the opening concert.", "sound", "", ""],
+      ["Audio cue", 1972, "Bell effect for the hall play.", "sound", "", ""]
+    ],
+    "accounts": [
+      ["ab", "Clerk", "We still had ten."],
+      ["cb", "Member", "Only nine remained."]
+    ],
+    "reference": "fb",
+    "dismissed": "ik",
+    "groups": [
+      "abdf",
+      "cegh",
+      "il"
+    ],
+    "leads": {
+      "ac": "Compare claims.",
+      "ad": "Check the time against exits.",
+      "cd": "Corroborate departures.",
+      "ef": "Calculate the required attendance.",
+      "cf": "Subtract departures.",
+      "be": "Compare votes with quorum rules.",
+      "gh": "Date the sound.",
+      "ag": "Check the transcript timing.",
+      "cg": "Establish event order.",
+      "dh": "Compare exits with quarter hour."
+    },
+    "negatives": "bi ai ci ei fi gi cj dj bj fj ij fk ek ck gk gl hl al cl il"
+  },
+  {
+    "id": "reel",
+    "title": "Silent reel",
+    "question": "Which version of a documentary reached the island theatre?",
+    "records": [
+      ["Projection log", 1938, "Island screening ran for forty minutes.", "cinema", "", ""],
+      ["Distributor note", 1938, "The short cut went out on the steamer.", "shipping", "", ""],
+      ["Program insert", 1938, "Screening followed by a talk from the director.", "cinema", "", ""],
+      ["Usher letter", 1940, "We saw the full ending with the balloon.", "cinema", "", ""],
+      ["Cutting list", 1937, "Balloon sequence omitted in the forty minute print.", "editing", "", ""],
+      ["Waybill", 1938, "Steamer carried two cans labelled B6.", "shipping", "", ""],
+      ["Can ledger", 1938, "B6 holds the short island print.", "cinema", "", ""],
+      ["Review clipping", null, "Audience applauded as the airship rose.", "press", "", ""],
+      ["Projection log", 1938, "A forty minute safety film at a mainland theatre.", "cinema", "", ""],
+      ["Waybill", 1938, "Two cans of paint for the steamer.", "shipping", "", ""],
+      ["Review clipping", 1938, "An airship novel reviewed at length.", "press", "", ""],
+      ["Can ledger", 1938, "Island cannery records for batch B6.", "shipping", "", ""]
+    ],
+    "accounts": [
+      ["ba", "Distributor", "We dispatched the shortened film."],
+      ["da", "Usher", "The last balloon scene was there."]
+    ],
+    "reference": "ca",
+    "dismissed": "jl",
+    "groups": [
+      "abcg",
+      "defh",
+      "ik"
+    ],
+    "leads": {
+      "bd": "Contrast versions.",
+      "ae": "Match running time.",
+      "de": "Check whether the scene was cut.",
+      "bf": "Trace shipment.",
+      "fg": "Identify contents.",
+      "bg": "Verify recorded copy.",
+      "dh": "Compare ending reports.",
+      "eh": "Test clipping against edit.",
+      "ch": "Was the review of this programme?",
+      "ag": "Check the print description."
+    },
+    "negatives": "ai bi ci di ei hi fj bj gj aj ij hk dk ek ck gl fl bl al il"
+  },
+  {
+    "id": "mint",
+    "title": "The off-centre coin",
+    "question": "Was the misalignment in the die or the feeding tray?",
+    "records": [
+      ["Foreman note", 1880, "Blanks slid sideways in a loose tray.", "press", "", ""],
+      ["Engraver defence", 1880, "The upper die was cut off centre.", "mint", "", ""],
+      ["Tool survey", 1880, "No eccentricity in the engraved circle.", "tools", "", ""],
+      ["Half crown", 1880, "Rim missing on the left of the portrait.", "mint", "", ""],
+      ["Reject drawer", null, "Missing rims vary from left to right.", "mint", "", ""],
+      ["Spring invoice", 1880, "New guide fitted to the feeding tray.", "press", "", ""],
+      ["Shift tally", 1880, "Faulty half crowns ceased after lunch.", "press", "", ""],
+      ["Fitter journal", 1880, "Guide changed at noon without removing dies.", "tools", "", ""],
+      ["Half Crown", 1880, "Portrait of an inn on the left bank.", "art", "", ""],
+      ["Spring invoice", 1880, "New guide for visitors to the hot spring.", "travel", "", ""],
+      ["Shift tally", 1880, "Lunch orders for press photographers.", "press", "", ""],
+      ["Tool survey", 1880, "Engraved circles on carpenters' rules.", "tools", "", ""]
+    ],
+    "accounts": [
+      ["ad", "Foreman", "The tray was loose."],
+      ["bd", "Engraver", "The die was wrong."]
+    ],
+    "reference": "gd",
+    "dismissed": "ik",
+    "groups": [
+      "abdg",
+      "cehf",
+      "ijl"
+    ],
+    "leads": {
+      "ab": "Contrast diagnoses.",
+      "bc": "Check machining accuracy.",
+      "de": "Compare variation.",
+      "be": "Test fixed offset against variation.",
+      "ae": "Does slippage predict both sides?",
+      "af": "Identify repaired part.",
+      "fh": "Check installation.",
+      "gh": "Align repair and recovery.",
+      "bh": "Was the die actually changed?",
+      "ag": "Test duration of problem."
+    },
+    "negatives": "di ai bi ci ei gi fj aj hj gj ij gk ak fk hk cl bl dl el il"
+  }
+]

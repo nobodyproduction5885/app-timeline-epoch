@@ -70,100 +70,107 @@ function emitBucketPairs(map, cap, pairs, reasons, reasonPrefix, skippedBuckets)
   }
 }
 
-let options;
-try {
-  options = parseArgs(process.argv.slice(2));
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  usage();
+// The CLI always limits its sample. Small synthetic reviews can inspect every pair.
+export function buildIndex(dataset, options, sampleLimit = 50) {
+  if (dataset.schema !== "nobodyworld.epoch" || dataset.version !== 1 || !Array.isArray(dataset.nodes)) throw new Error("Expected nobodyworld.epoch v1 dataset with nodes array");
+  const nodes = dataset.nodes;
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const identityBuckets = new Map();
+  const tagBuckets = new Map();
+  const termBuckets = new Map();
+
+  for (const node of nodes) {
+    for (const key of identityKeys(node)) addBucket(identityBuckets, key, node.id);
+    for (const tag of new Set((node.tags ?? []).map((value) => String(value).trim().toLowerCase()).filter(Boolean))) addBucket(tagBuckets, tag, node.id);
+    for (const term of terms(node)) addBucket(termBuckets, term, node.id);
+  }
+
+  const pairs = new Set();
+  const reasons = new Map();
+  const skippedBuckets = [];
+  emitBucketPairs(identityBuckets, Math.max(options.bucketCap, 1000), pairs, reasons, "identity", skippedBuckets);
+  emitBucketPairs(tagBuckets, options.bucketCap, pairs, reasons, "tag", skippedBuckets);
+  emitBucketPairs(termBuckets, Math.min(options.bucketCap, 120), pairs, reasons, "term", skippedBuckets);
+
+  const dated = nodes.filter((node) => typeof node.yearStart === "number").sort((left, right) => left.yearStart - right.yearStart || String(left.id).localeCompare(String(right.id)));
+  for (let index = 0; index < dated.length; index += 1) {
+    const left = dated[index];
+    for (let offset = 1; offset <= options.chronologicalNeighbors; offset += 1) {
+      const right = dated[index + offset];
+      if (!right) break;
+      const pair = pairKey(left.id, right.id);
+      pairs.add(pair);
+      const why = reasons.get(pair) ?? new Set();
+      why.add(`chronology:${Math.abs(right.yearStart - left.yearStart)}y`);
+      reasons.set(pair, why);
+    }
+  }
+
+  const existingPairs = new Set((dataset.claims ?? []).map((claim) => pairKey(claim.subjectId, claim.objectId)));
+  const candidates = [...pairs].filter((pair) => !existingPairs.has(pair));
+  const totalPossiblePairs = (nodes.length * Math.max(0, nodes.length - 1)) / 2;
+  const reduction = totalPossiblePairs === 0 ? 0 : 1 - candidates.length / totalPossiblePairs;
+  const reasonCounts = {};
+  for (const pair of candidates) {
+    for (const reason of reasons.get(pair) ?? []) {
+      const type = reason.slice(0, reason.indexOf(":"));
+      reasonCounts[type] = (reasonCounts[type] ?? 0) + 1;
+    }
+  }
+
+  const report = {
+    nodes: nodes.length,
+    existingConnectedPairs: existingPairs.size,
+    totalPossiblePairs,
+    generatedUniquePairs: pairs.size,
+    candidatePairsAfterExistingClaims: candidates.length,
+    reductionVsAllPairs: reduction,
+    reductionPercent: Number((reduction * 100).toFixed(3)),
+    bucketCap: options.bucketCap,
+    chronologicalNeighbors: options.chronologicalNeighbors,
+    reasonCounts,
+    skippedHighFrequencyBuckets: skippedBuckets.sort((left, right) => right.size - left.size).slice(0, 50),
+    sampleCandidates: candidates.slice(0, sampleLimit).map((pair) => {
+      const [leftId, rightId] = pair.split("\u0000");
+      return {
+        leftId,
+        leftTitle: byId.get(leftId)?.title ?? leftId,
+        rightId,
+        rightTitle: byId.get(rightId)?.title ?? rightId,
+        reasons: [...(reasons.get(pair) ?? [])],
+      };
+    }),
+  };
+  return report;
 }
 
-if (options && !options.file) {
-  usage();
-} else if (options) {
+if (import.meta.main) {
+  let options;
   try {
-    const dataset = JSON.parse(await readFile(resolve(options.file), "utf8"));
-    if (dataset.schema !== "nobodyworld.epoch" || dataset.version !== 1 || !Array.isArray(dataset.nodes)) throw new Error("Expected nobodyworld.epoch v1 dataset with nodes array");
-    const nodes = dataset.nodes;
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    const identityBuckets = new Map();
-    const tagBuckets = new Map();
-    const termBuckets = new Map();
-
-    for (const node of nodes) {
-      for (const key of identityKeys(node)) addBucket(identityBuckets, key, node.id);
-      for (const tag of new Set((node.tags ?? []).map((value) => String(value).trim().toLowerCase()).filter(Boolean))) addBucket(tagBuckets, tag, node.id);
-      for (const term of terms(node)) addBucket(termBuckets, term, node.id);
-    }
-
-    const pairs = new Set();
-    const reasons = new Map();
-    const skippedBuckets = [];
-    emitBucketPairs(identityBuckets, Math.max(options.bucketCap, 1000), pairs, reasons, "identity", skippedBuckets);
-    emitBucketPairs(tagBuckets, options.bucketCap, pairs, reasons, "tag", skippedBuckets);
-    emitBucketPairs(termBuckets, Math.min(options.bucketCap, 120), pairs, reasons, "term", skippedBuckets);
-
-    const dated = nodes.filter((node) => typeof node.yearStart === "number").sort((left, right) => left.yearStart - right.yearStart || String(left.id).localeCompare(String(right.id)));
-    for (let index = 0; index < dated.length; index += 1) {
-      const left = dated[index];
-      for (let offset = 1; offset <= options.chronologicalNeighbors; offset += 1) {
-        const right = dated[index + offset];
-        if (!right) break;
-        const pair = pairKey(left.id, right.id);
-        pairs.add(pair);
-        const why = reasons.get(pair) ?? new Set();
-        why.add(`chronology:${Math.abs(right.yearStart - left.yearStart)}y`);
-        reasons.set(pair, why);
-      }
-    }
-
-    const existingPairs = new Set((dataset.claims ?? []).map((claim) => pairKey(claim.subjectId, claim.objectId)));
-    const candidates = [...pairs].filter((pair) => !existingPairs.has(pair));
-    const totalPossiblePairs = (nodes.length * Math.max(0, nodes.length - 1)) / 2;
-    const reduction = totalPossiblePairs === 0 ? 0 : 1 - candidates.length / totalPossiblePairs;
-    const reasonCounts = {};
-    for (const pair of candidates) {
-      for (const reason of reasons.get(pair) ?? []) {
-        const type = reason.slice(0, reason.indexOf(":"));
-        reasonCounts[type] = (reasonCounts[type] ?? 0) + 1;
-      }
-    }
-
-    const report = {
-      nodes: nodes.length,
-      existingConnectedPairs: existingPairs.size,
-      totalPossiblePairs,
-      generatedUniquePairs: pairs.size,
-      candidatePairsAfterExistingClaims: candidates.length,
-      reductionVsAllPairs: reduction,
-      reductionPercent: Number((reduction * 100).toFixed(3)),
-      bucketCap: options.bucketCap,
-      chronologicalNeighbors: options.chronologicalNeighbors,
-      reasonCounts,
-      skippedHighFrequencyBuckets: skippedBuckets.sort((left, right) => right.size - left.size).slice(0, 50),
-      sampleCandidates: candidates.slice(0, 50).map((pair) => {
-        const [leftId, rightId] = pair.split("\u0000");
-        return {
-          leftId,
-          leftTitle: byId.get(leftId)?.title ?? leftId,
-          rightId,
-          rightTitle: byId.get(rightId)?.title ?? rightId,
-          reasons: [...(reasons.get(pair) ?? [])],
-        };
-      }),
-    };
-
-    if (options.json) console.log(JSON.stringify(report, null, 2));
-    else {
-      console.log(`Nodes: ${report.nodes.toLocaleString()}`);
-      console.log(`All possible pairs: ${report.totalPossiblePairs.toLocaleString()}`);
-      console.log(`Indexed candidate pairs: ${report.candidatePairsAfterExistingClaims.toLocaleString()}`);
-      console.log(`Reduction: ${report.reductionPercent}%`);
-      console.log(`Candidate reasons: ${Object.entries(report.reasonCounts).map(([key, value]) => `${key}=${value}`).join(", ") || "none"}`);
-      if (report.skippedHighFrequencyBuckets.length) console.log(`Skipped ${report.skippedHighFrequencyBuckets.length} high-frequency bucket(s) from the reported top 50.`);
-    }
+    options = parseArgs(process.argv.slice(2));
   } catch (error) {
-    console.error(`Index prototype failed: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
+    console.error(error instanceof Error ? error.message : String(error));
+    usage();
+  }
+
+  if (options && !options.file) {
+    usage();
+  } else if (options) {
+    try {
+      const dataset = JSON.parse(await readFile(resolve(options.file), "utf8"));
+      const report = buildIndex(dataset, options);
+      if (options.json) console.log(JSON.stringify(report, null, 2));
+      else {
+        console.log(`Nodes: ${report.nodes.toLocaleString()}`);
+        console.log(`All possible pairs: ${report.totalPossiblePairs.toLocaleString()}`);
+        console.log(`Indexed candidate pairs: ${report.candidatePairsAfterExistingClaims.toLocaleString()}`);
+        console.log(`Reduction: ${report.reductionPercent}%`);
+        console.log(`Candidate reasons: ${Object.entries(report.reasonCounts).map(([key, value]) => `${key}=${value}`).join(", ") || "none"}`);
+        if (report.skippedHighFrequencyBuckets.length) console.log(`Skipped ${report.skippedHighFrequencyBuckets.length} high-frequency bucket(s) from the reported top 50.`);
+      }
+    } catch (error) {
+      console.error(`Index prototype failed: ${error instanceof Error ? error.message : String(error)}`);
+      process.exitCode = 1;
+    }
   }
 }
